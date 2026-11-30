@@ -293,8 +293,10 @@ def load_routes():
 def save_routes(routes):
     global _routes_cache
     _routes_cache = list(routes)
-    with open(ROUTES_FILE, "w") as f:
+    tmp = ROUTES_FILE + ".tmp"
+    with open(tmp, "w") as f:
         json.dump(routes, f, indent=2)
+    os.replace(tmp, ROUTES_FILE)
 
 
 def get_route(route_id):
@@ -783,20 +785,32 @@ def start_route_process(route, source_type="primary"):
     stop_route_process(route_id)
     source_cfg = route["primary_source"] if source_type == "primary" else route.get("secondary_source", {})
     actual_source = source_type
-    # If source is primary and offline, fallback to STANDBY_SLATE
+    # If source is primary and offline, fallback to STANDBY_SLATE.
+    # Only check MediaMTX paths for local streams (local_stream type pulling from 127.0.0.1:8890).
+    # SRT listeners, remote callers, RTMP, UDP, and HLS sources are managed externally
+    # and are never registered in the local MediaMTX path list; forcing readiness check
+    # against those source types incorrectly forces every route to standby slate on startup.
     if source_type == "primary":
-        p_sid = route.get("primary_source", {}).get("stream_id", "").strip()
-        p_clean = p_sid.replace("read:", "").replace("publish:", "").strip()
-        is_ready = False
-        try:
-            r = requests.get(f"{MEDIAMTX_API}/v3/paths/list", timeout=1.5)
-            if r.status_code == 200:
-                for it in r.json().get("items", []):
-                    if it.get("name") == p_clean and it.get("ready"):
-                        is_ready = True
-                        break
-        except Exception:
-            pass
+        p_src = route.get("primary_source", {})
+        p_type = p_src.get("type", "srt_caller")
+        p_addr = str(p_src.get("address", "")).strip()
+        p_port = int(p_src.get("port", 0))
+        is_local_mediamtx = (p_type == "local_stream") or (
+            p_type == "srt_caller" and p_addr in ("127.0.0.1", "localhost") and p_port == 8890
+        )
+        is_ready = not is_local_mediamtx  # non-local sources are always considered ready
+        if is_local_mediamtx:
+            p_sid = p_src.get("stream_id", "").strip()
+            p_clean = p_sid.replace("read:", "").replace("publish:", "").strip()
+            try:
+                r = requests.get(f"{MEDIAMTX_API}/v3/paths/list", timeout=1.5)
+                if r.status_code == 200:
+                    for it in r.json().get("items", []):
+                        if it.get("name") == p_clean and it.get("ready"):
+                            is_ready = True
+                            break
+            except Exception:
+                pass
 
         if not is_ready:
             # Fallback to local STANDBY_SLATE so TV Pool socket stays alive with idle graphics
@@ -1080,6 +1094,10 @@ def supervisor_thread():
 
         except Exception as e:
             pass
+
+        # Flush deferred start queue (failover, switchback, restart after crash)
+        for r, src_type in routes_to_start:
+            start_route_process(r, source_type=src_type)
         time.sleep(2)
 
 

@@ -1188,20 +1188,51 @@ html, body {
   }
 }
 
-/* Overview landing page */
-#view-overview{display:block;padding-bottom:24px}
+/* Futuristic broadcast operations overview */
+#view-overview{display:block;padding-bottom:32px;max-width:1680px;margin:0 auto}
 #view-routes,#view-events{display:none}
-.overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
-.overview-kpi{background:linear-gradient(145deg,#171717,#101010);border:1px solid #2b2b2b;border-radius:10px;padding:16px 18px;min-height:104px}
-.overview-kpi span{display:block;color:#929292;font-size:9px;letter-spacing:.12em;font-weight:600}
-.overview-kpi strong{display:block;color:#f5f5f5;font-size:25px;font-weight:600;margin:7px 0 1px}
+.overview-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.75fr);gap:28px;align-items:center;min-height:250px;padding:clamp(24px,3.5vw,42px);margin:0 0 16px;border:1px solid #343434;border-radius:14px;background:linear-gradient(115deg,#17191b 0%,#0c0d0e 56%,#171717 100%)}
+.overview-hero:before{content:"";position:absolute;z-index:-1;width:460px;height:460px;right:7%;top:-230px;border:1px solid #444;border-radius:50%;box-shadow:0 0 0 34px #ffffff05,0 0 0 70px #ffffff03,0 0 90px #ffffff0a}
+.overview-hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent 49.8%,#ffffff08 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,#ffffff06 50%,transparent 50.2%);background-size:52px 52px;opacity:.35;mask-image:linear-gradient(90deg,transparent,#000)}
+.overview-kicker{display:flex;align-items:center;gap:9px;color:#aaa;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.18em;text-transform:uppercase}
+.overview-live-dot{width:7px;height:7px;border-radius:50%;background:#ddd;box-shadow:0 0 12px #fff;animation:overviewPulse 1.8s infinite}
+@keyframes overviewPulse{50%{opacity:.35;box-shadow:0 0 3px #fff}}
+.overview-hero h1{font-size:clamp(27px,3.3vw,43px);line-height:1.08;letter-spacing:-.055em;margin:17px 0 10px;color:#fafafa;font-weight:700}
+.overview-hero p{max-width:590px;color:#a1a1a1;font-size:12px;line-height:1.8}
+.overview-hero-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:23px}
+.overview-action{background:#f2f2f2;color:#090909;border:1px solid #f2f2f2;border-radius:6px;padding:10px 15px;font:600 11px Poppins,sans-serif;cursor:pointer;transition:.2s}
+.overview-action:hover{transform:translateY(-2px);background:#fff}
+.overview-action.secondary{background:#171717;color:#ddd;border-color:#555}
+.overview-action.secondary:hover{background:#242424}
+.overview-system-readout{justify-self:end;width:min(100%,330px);padding:18px;border:1px solid #3b3b3b;border-radius:10px;background:#080808b8;backdrop-filter:blur(10px)}
+.overview-readout-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:13px;border-bottom:1px solid #333;color:#aaa;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.12em}
+.overview-readout-head b{color:#eee;font-weight:500}
+.overview-readout-grid{display:grid;grid-template-columns:1fr 1fr;gap:17px 12px;padding-top:16px}
+.overview-readout-item span,.overview-kpi span{display:block;color:#888;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.13em}
+.overview-readout-item strong{display:block;margin-top:5px;color:#f5f5f5;font:600 20px 'JetBrains Mono',monospace}
+.overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.overview-kpi{position:relative;overflow:hidden;background:linear-gradient(145deg,#191a1b,#101112);border:1px solid #303030;border-radius:10px;padding:17px 18px;min-height:118px}
+.overview-kpi:after{content:"";position:absolute;right:-23px;bottom:-43px;width:105px;height:105px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 0 0 12px #ffffff04}
+.overview-kpi strong{display:block;color:#f5f5f5;font:600 29px 'JetBrains Mono',monospace;margin:12px 0 2px;letter-spacing:-.06em}
 .overview-kpi small{color:#777;font-size:10px}
-.overview-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:14px}
-.overview-panel{background:#111;border:1px solid #292929;border-radius:10px;padding:17px}
-.overview-panel h2{font-size:14px;margin:0 0 5px}.overview-panel p{color:#888;font-size:10px;margin:0 0 15px}
-.overview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
-.overview-action{background:#eee;color:#080808;border:1px solid #eee;border-radius:6px;padding:9px 13px;font:600 10px Poppins,sans-serif;cursor:pointer}
-.overview-action.secondary{background:transparent;color:#ddd;border-color:#444}
+.overview-lower{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr);gap:14px}
+.overview-panel{position:relative;overflow:hidden;background:linear-gradient(145deg,#151617,#101112);border:1px solid #303030;border-radius:10px;padding:20px}
+.overview-panel h2{font-size:14px;margin:0 0 5px;color:#eee}.overview-panel p{color:#888;font-size:10px;margin:0 0 16px}
+.overview-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.overview-panel-code{font:10px 'JetBrains Mono',monospace;color:#777;letter-spacing:.08em}
+.overview-ops-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:17px}
+.overview-op{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:1px solid #333;border-radius:7px;background:#0b0c0d;color:#ddd;text-align:left;cursor:pointer;transition:.18s}
+.overview-op:hover{border-color:#888;background:#191a1b;transform:translateY(-1px)}
+.overview-op b{display:block;font-size:11px;font-weight:600}.overview-op small{display:block;margin-top:3px;color:#777;font-size:9px}
+.overview-op .op-arrow{font:16px 'JetBrains Mono',monospace;color:#aaa}
+.overview-traffic{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.overview-traffic-item{padding:14px;border:1px solid #333;background:#0b0c0d;border-radius:8px}
+.overview-traffic-item span{display:block;color:#888;font:9px 'JetBrains Mono',monospace;letter-spacing:.12em}
+.overview-traffic-item strong{display:block;margin-top:7px;font:600 25px 'JetBrains Mono',monospace;color:#f2f2f2}
+.overview-footnote{display:flex;justify-content:space-between;gap:12px;margin-top:17px;padding-top:12px;border-top:1px solid #303030;color:#777;font:9px 'JetBrains Mono',monospace}
+@media(max-width:1100px){.overview-hero{grid-template-columns:1fr}.overview-system-readout{justify-self:start;width:100%}.overview-lower{grid-template-columns:1fr}}
+@media(max-width:850px){.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.overview-hero{padding:22px 18px;min-height:0}.overview-hero h1{font-size:29px}.overview-kpis{gap:8px}.overview-kpi{padding:14px;min-height:105px}.overview-kpi strong{font-size:23px}.overview-lower{gap:10px}.overview-panel{padding:16px}.overview-ops-list{grid-template-columns:1fr}.overview-footnote{flex-direction:column}}
 
 /* MAKASNA monochrome theme overrides */
 
@@ -1215,6 +1246,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 .tag,.badge-count{filter:grayscale(1)}
 @media(max-width:850px){.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}}
 </style>
+  <link rel="stylesheet" href="/static/routes-topology.css">
 </head>
 <body>
 
@@ -1290,7 +1322,53 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 
   <!-- Main Workspace -->
   <main class="workspace">
-    <div id="view-overview"><div class="page-header"><div class="page-title"><h1>Control Center</h1><p>Broadcast infrastructure at a glance.</p></div></div><div class="overview-kpis"><div class="overview-kpi"><span>ROUTES</span><strong>—</strong><small>Configured routes</small></div><div class="overview-kpi"><span>SRT PUBLISHERS</span><strong>—</strong><small>Incoming sources</small></div><div class="overview-kpi"><span>ACTIVE LISTENERS</span><strong>—</strong><small>Connected receivers</small></div><div class="overview-kpi"><span>GATEWAY</span><strong>READY</strong><small>Application interface loaded</small></div></div><div class="overview-grid"><section class="overview-panel"><h2>Routes Workspace</h2><p>Manage sources, fan-out, and failover.</p><div class="overview-actions"><button class="overview-action" onclick="switchTab(&quot;routes&quot;)">Open Routes</button><button class="overview-action secondary" onclick="switchTab(&quot;events&quot;)">Event Log</button></div></section><section class="overview-panel"><h2>System Shortcuts</h2><p>Gateway controls.</p><div class="overview-actions"><button class="overview-action secondary" onclick="openSrtPortModal()">Settings</button></div></section></div></div>
+    <section id="view-overview">
+      <div class="overview-hero">
+        <div>
+          <div class="overview-kicker"><i class="overview-live-dot"></i> BROADCAST OPERATIONS / MAKASNA GATEWAY</div>
+          <h1>Signal in.<br>Everywhere.</h1>
+          <p>Unified control for live video transport, source routing, failover and multi-destination delivery. Monitor the gateway from one operational surface.</p>
+          <div class="overview-hero-actions">
+            <button class="overview-action" onclick="switchTab('routes')">Open route control <span aria-hidden="true">↗</span></button>
+            <button class="overview-action secondary" onclick="switchTab('events')">View event log</button>
+          </div>
+        </div>
+        <aside class="overview-system-readout">
+          <div class="overview-readout-head"><span>SYSTEM TELEMETRY</span><b>LIVE / 3.5s</b></div>
+          <div class="overview-readout-grid">
+            <div class="overview-readout-item"><span>CPU LOAD</span><strong id="ov-cpu">—</strong></div>
+            <div class="overview-readout-item"><span>MEMORY</span><strong id="ov-ram">—</strong></div>
+            <div class="overview-readout-item"><span>NETWORK RX</span><strong id="ov-rx">—</strong></div>
+            <div class="overview-readout-item"><span>NETWORK TX</span><strong id="ov-tx">—</strong></div>
+          </div>
+        </aside>
+      </div>
+      <div class="overview-kpis">
+        <div class="overview-kpi"><span>CONFIGURED ROUTES</span><strong id="ov-routes">—</strong><small>Registered delivery paths</small></div>
+        <div class="overview-kpi"><span>ACTIVE ROUTES</span><strong id="ov-active-routes">—</strong><small>Currently running</small></div>
+        <div class="overview-kpi"><span>SRT PUBLISHERS</span><strong id="ov-publishers">—</strong><small>Live incoming sources</small></div>
+        <div class="overview-kpi"><span>SRT LISTENERS</span><strong id="ov-listeners">—</strong><small>Connected receivers</small></div>
+      </div>
+      <div class="overview-lower">
+        <section class="overview-panel">
+          <div class="overview-panel-head"><div><h2>Operations deck</h2><p>Direct access to the main gateway workspaces.</p></div><span class="overview-panel-code">OPS / 01</span></div>
+          <div class="overview-ops-list">
+            <button class="overview-op" onclick="switchTab('routes')"><span><b>Route topology</b><small>Sources · failover · destinations</small></span><span class="op-arrow">↗</span></button>
+            <button class="overview-op" onclick="switchTab('events')"><span><b>Event timeline</b><small>System and route activity</small></span><span class="op-arrow">↗</span></button>
+            <button class="overview-op" onclick="openSrtPortModal()"><span><b>Gateway settings</b><small>Transport and listener controls</small></span><span class="op-arrow">↗</span></button>
+            <button class="overview-op" onclick="switchTab('routes')"><span><b>Stream monitoring</b><small>Inspect active route telemetry</small></span><span class="op-arrow">↗</span></button>
+          </div>
+        </section>
+        <section class="overview-panel">
+          <div class="overview-panel-head"><div><h2>Live traffic</h2><p>Current SRT connection counts.</p></div><span class="overview-panel-code">SRT / 02</span></div>
+          <div class="overview-traffic">
+            <div class="overview-traffic-item"><span>INGEST SOURCES</span><strong id="ov-traffic-pub">—</strong></div>
+            <div class="overview-traffic-item"><span>EGRESS READERS</span><strong id="ov-traffic-read">—</strong></div>
+          </div>
+          <div class="overview-footnote"><span>INGEST PORT</span><b id="ov-srt-port">—</b></div>
+        </section>
+      </div>
+    </section>
     <!-- VIEW 1: Routes -->
     <div id="view-routes">
       <div class="page-header">
@@ -1672,8 +1750,8 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
               <div class="form-group" style="margin:0;">
                 <label>Stream ID / Stream Name</label>
-                <input type="text" id="rf-p-streamid" class="form-control" value="venue_feed" placeholder="e.g. AMI2026 atau venue_feed">
-                <span style="font-size:11px; color:var(--text-dim); margin-top:3px;">Jika menarik dari MediaMTX lokal (127.0.0.1:8890), sistem otomatis menambahkan prefix <code>read:</code>.</span>
+                <input type="text" id="rf-p-streamid" class="form-control" value="venue_feed" placeholder="e.g. AMI2026 or venue_feed">
+                <span style="font-size:11px; color:var(--text-dim); margin-top:3px;">When pulling from local MediaMTX (127.0.0.1:8890), the system automatically prefixes <code>read:</code>.</span>
               </div>
               <div class="form-group" style="margin:0;">
                 <label>Passphrase (AES)</label>
@@ -2143,6 +2221,9 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script>
 let currentRoutes = [];
+function setOverviewText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
+// Expose the existing route cache read-only for the topology renderer.
+Object.defineProperty(window, 'currentRoutes', { configurable: true, get: () => currentRoutes });
 let activeTelemetryRouteId = null;
 let telemTimer = null;
 let hlsInstance = null;
@@ -2191,6 +2272,12 @@ async function pollSystemStats() {
       document.getElementById('hdr-ram').textContent = `${s.ram_percent}%`;
       document.getElementById('hdr-net').textContent = `↓ ${s.rx_mbps.toFixed(2)} / ↑ ${s.tx_mbps.toFixed(2)} Mbps`;
       document.getElementById('hdr-active-routes').textContent = `${s.active_routes} / ${s.total_routes}`;
+      setOverviewText('ov-cpu', `${s.cpu}%`);
+      setOverviewText('ov-ram', `${s.ram_percent}%`);
+      setOverviewText('ov-rx', `${Number(s.rx_mbps).toFixed(2)} Mbps`);
+      setOverviewText('ov-tx', `${Number(s.tx_mbps).toFixed(2)} Mbps`);
+      setOverviewText('ov-routes', s.total_routes);
+      setOverviewText('ov-active-routes', s.active_routes);
     }
   } catch(e) {}
 }
@@ -2243,6 +2330,11 @@ async function pollInboundSrt() {
     const readers = d.readers || [];
     latestInboundPublishers = publishers;
     latestInboundReaders = readers;
+    setOverviewText('ov-publishers', publishers.length);
+    setOverviewText('ov-listeners', readers.length);
+    setOverviewText('ov-traffic-pub', publishers.length);
+    setOverviewText('ov-traffic-read', readers.length);
+    setOverviewText('ov-srt-port', latestSrtPort);
 
     // Auto-switch tab if user hasn't explicitly chosen one yet
     if (!userSelectedSrtTab) {
@@ -2625,6 +2717,8 @@ async function fetchRoutes() {
     const d = await api('/api/routes');
     if (d.ok) {
       currentRoutes = d.routes;
+      setOverviewText('ov-routes', currentRoutes.length);
+      setOverviewText('ov-active-routes', currentRoutes.filter(route => route.running).length);
       renderRoutes();
     }
   } catch(e) {}
@@ -3601,10 +3695,14 @@ function openAddRouteModal() {
   document.getElementById('probe-result-box').style.display = 'none';
   document.getElementById('probe-sec-status').textContent = '';
   document.getElementById('probe-sec-result-box').style.display = 'none';
+  routeWizardStep = 0;
+  routeWizardRender();
   document.getElementById('modal-route').classList.remove('hidden');
 }
 
 function editRoute(id) {
+  routeWizardStep = 0;
+  routeWizardRender();
   const r = currentRoutes.find(item => item.id === id);
   if (!r) return;
   document.getElementById('modal-route-title').textContent = `Edit: ${r.name}`;
@@ -3671,7 +3769,121 @@ function editRoute(id) {
     }
   }
 
+  routeWizardStep = 0;
+  routeWizardRender();
   document.getElementById('modal-route').classList.remove('hidden');
+}
+
+
+let routeWizardStep = 0;
+const routeWizardLabels = ['General', 'Input Source', 'Failover', 'Destinations', 'Review'];
+
+function initRouteWizard() {
+  const body = document.querySelector('#modal-route .modal-body');
+  if (!body || body.dataset.wizardReady) return;
+  const nodes = Array.from(body.children);
+  const general = nodes.find(n => n.classList.contains('form-row'));
+  const primary = nodes.find(n => n.querySelector && n.querySelector('#rf-p-type'));
+  const secondary = nodes.find(n => n.querySelector && n.querySelector('#rf-s-enabled'));
+  const destinations = nodes.find(n => n.querySelector && n.querySelector('#destinations-container'));
+  if (!general || !primary || !secondary || !destinations) return;
+
+  const nav = document.createElement('div');
+  nav.className = 'route-wizard-steps';
+  nav.id = 'route-wizard-steps';
+  const panels = document.createElement('div');
+  panels.className = 'route-wizard-panels';
+  const groups = [general, primary, secondary, destinations];
+  groups.forEach((node, index) => {
+    const panel = document.createElement('section');
+    panel.className = 'route-wizard-panel';
+    panel.dataset.step = String(index);
+    panel.appendChild(node);
+    panels.appendChild(panel);
+  });
+  const review = document.createElement('section');
+  review.className = 'route-wizard-panel';
+  review.dataset.step = '4';
+  review.innerHTML = '<div class="route-wizard-review"><div class="route-wizard-review-head"><span class="route-wizard-kicker">FINAL CHECK</span><h3>Review Route Configuration</h3><p>Review all input and output configurations before saving the route.</p></div><div id="route-wizard-summary"></div></div>';
+  panels.appendChild(review);
+
+  const hidden = nodes.find(n => n.id === 'rf-id');
+  body.innerHTML = '';
+  if (hidden) body.appendChild(hidden);
+  body.append(nav, panels);
+
+  const footer = document.querySelector('#modal-route .modal-footer');
+  if (footer) {
+    footer.innerHTML = '<button type="button" class="btn-icon" id="route-wizard-cancel" onclick="closeRouteModal()">Cancel</button><div class="route-wizard-actions"><button type="button" class="btn-icon" id="route-wizard-prev" onclick="routeWizardGo(-1)">Previous</button><button type="button" class="btn-primary" id="route-wizard-next" onclick="routeWizardGo(1)">Next Step →</button><button type="submit" class="btn-primary" id="route-wizard-submit">Save &amp; Start Route</button></div>';
+  }
+  routeWizardRender();
+  body.dataset.wizardReady = '1';
+}
+
+function routeWizardRender() {
+  const nav = document.getElementById('route-wizard-steps');
+  if (!nav) return;
+  nav.innerHTML = routeWizardLabels.map((label, i) => '<button type="button" class="route-wizard-step ' + (i === routeWizardStep ? 'active' : i < routeWizardStep ? 'complete' : '') + '" onclick="routeWizardJump(' + i + ')"><span>' + (i + 1) + '</span><b>' + label + '</b></button>').join('');
+  document.querySelectorAll('.route-wizard-panel').forEach(panel => {
+    panel.classList.toggle('active', Number(panel.dataset.step) === routeWizardStep);
+  });
+  const prev = document.getElementById('route-wizard-prev');
+  const next = document.getElementById('route-wizard-next');
+  const submit = document.getElementById('route-wizard-submit');
+  if (prev) prev.disabled = routeWizardStep === 0;
+  if (next) next.style.display = routeWizardStep === 4 ? 'none' : 'inline-flex';
+  if (submit) submit.style.display = routeWizardStep === 4 ? 'inline-flex' : 'none';
+  if (routeWizardStep === 4) routeWizardBuildSummary();
+}
+
+function routeWizardJump(step) {
+  if (step < 0 || step > 4) return;
+  if (step > routeWizardStep && !routeWizardValidate(routeWizardStep)) return;
+  routeWizardStep = step;
+  routeWizardRender();
+  const body = document.querySelector('#modal-route .modal-body');
+  if (body) body.scrollTop = 0;
+}
+
+function routeWizardGo(delta) {
+  routeWizardJump(routeWizardStep + delta);
+}
+
+function routeWizardValidate(step) {
+  if (step === 0) {
+    const name = document.getElementById('rf-name');
+    if (!name || !name.value.trim()) {
+      if (name) { name.focus(); name.reportValidity(); }
+      return false;
+    }
+  }
+  if (step === 1) {
+    const type = document.getElementById('rf-p-type').value;
+    const required = type === 'direct_url' ? document.getElementById('rf-p-url') : type === 'rtmp_server' ? document.getElementById('rf-p-rtmp-key') : document.getElementById('rf-p-addr');
+    if (required && !required.value.trim()) {
+      required.focus();
+      required.reportValidity();
+      return false;
+    }
+  }
+  if (step === 3 && !document.querySelectorAll('#destinations-container .dest-card').length) {
+    alert('Add at least one destination before proceeding.');
+    return false;
+  }
+  return true;
+}
+
+function routeWizardBuildSummary() {
+  const target = document.getElementById('route-wizard-summary');
+  if (!target) return;
+  const value = id => (document.getElementById(id)?.value || '—');
+  const primaryTarget = document.getElementById('rf-p-addr').value || document.getElementById('rf-p-url').value || document.getElementById('rf-p-rtmp-key').value || 'Configured source';
+  const destinations = Array.from(document.querySelectorAll('#destinations-container .dest-card')).map((card, i) => {
+    const label = card.querySelector('[name="dest_label"]')?.value || 'Output ' + (i + 1);
+    const type = card.querySelector('[name="dest_type"]')?.selectedOptions[0]?.textContent || 'Unknown';
+    return '<div class="route-wizard-summary-row"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(type) + '</b></div>';
+  }).join('');
+  target.innerHTML = '<div class="route-wizard-summary-card"><h4>Route</h4><strong>' + escapeHtml(value('rf-name')) + '</strong><small>Failover policy: ' + escapeHtml(value('rf-policy')) + '</small></div><div class="route-wizard-summary-card"><h4>Primary Input</h4><strong>' + escapeHtml(document.getElementById('rf-p-type').selectedOptions[0].textContent) + '</strong><small>' + escapeHtml(primaryTarget) + '</small></div><div class="route-wizard-summary-card"><h4>Secondary / Failover</h4><strong>' + (document.getElementById('rf-s-enabled').checked ? 'Enabled' : 'Disabled') + '</strong><small>' + escapeHtml(document.getElementById('rf-s-type').selectedOptions[0].textContent) + '</small></div><div class="route-wizard-summary-card"><h4>Destinations (' + document.querySelectorAll('#destinations-container .dest-card').length + ')</h4>' + (destinations || '<small>No destination configured</small>') + '</div>';
 }
 
 function closeRouteModal() {
@@ -4385,6 +4597,45 @@ async function handleRouteFormSubmit(e) {
 }
 
 
+// Events tab
+async function fetchEvents() {
+  const container = document.getElementById('events-container');
+  const countLabel = document.getElementById('events-count-label');
+  if (!container) return;
+  try {
+    const d = await api('/api/events?limit=100');
+    const events = d.events || [];
+    if (countLabel) countLabel.textContent = events.length;
+    if (!events.length) {
+      container.innerHTML = '<div style="padding:20px; color:var(--muted)">No events recorded.</div>';
+      return;
+    }
+    const severityColor = { info: 'var(--cyan)', warning: '#f0a500', error: '#e05252', success: '#4caf50' };
+    container.innerHTML = events.map(ev => {
+      const color = severityColor[ev.severity] || 'var(--text-dim)';
+      const ts = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : '';
+      return `<div style="display:flex; gap:10px; padding:8px 16px; border-bottom:1px solid var(--border); font-size:12px; font-family:'JetBrains Mono';">
+        <span style="color:var(--muted); white-space:nowrap;">${ts}</span>
+        <span style="color:${color}; white-space:nowrap; text-transform:uppercase;">[${escapeHtml(ev.severity || 'info')}]</span>
+        <span style="color:var(--cyan); white-space:nowrap;">${escapeHtml(ev.route_name || ev.route_id || '-')}</span>
+        <span style="color:var(--text); flex:1;">${escapeHtml(ev.message || '')}</span>
+      </div>`;
+    }).join('');
+  } catch(err) {
+    if (container) container.innerHTML = '<div style="padding:20px; color:var(--muted)">Failed to load events.</div>';
+  }
+}
+
+async function clearAllEvents() {
+  if (!confirm('Clear all gateway events? This cannot be undone.')) return;
+  try {
+    await api('/api/events', { method: 'DELETE' });
+    fetchEvents();
+  } catch(err) {
+    alert('Failed to clear events: ' + err.message);
+  }
+}
+
 // Tab switcher (Desktop + Mobile)
 function switchTab(tab) {
   document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
@@ -4512,11 +4763,47 @@ async function saveSrtPort() {
   } catch(e) { alert(e.message); }
 }
 
+// Initialize the route creation/editing wizard after the modal markup is available.
+initRouteWizard();
+
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str || '';
   return div.innerHTML;
 }
 </script>
+
+<style>
+#modal-route .modal-card{width:min(1120px,96vw);max-height:92vh;display:flex;flex-direction:column}
+#modal-route .modal-body{overflow:auto;min-height:0}
+.route-wizard-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px 18px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.018)}
+.route-wizard-step{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;text-align:left}
+.route-wizard-step span{display:grid;place-items:center;flex:0 0 26px;height:26px;border:1px solid var(--border);border-radius:50%;font:600 11px 'JetBrains Mono'}
+.route-wizard-step b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.route-wizard-step.active{color:var(--text-bright);border-color:var(--cyan);background:rgba(0,229,255,.07)}
+.route-wizard-step.active span,.route-wizard-step.complete span{background:var(--cyan);border-color:var(--cyan);color:#061016}
+.route-wizard-step.complete{color:var(--text-bright)}
+.route-wizard-panel{display:none}
+.route-wizard-panel.active{display:block;animation:routeWizardIn .18s ease-out}
+@keyframes routeWizardIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.route-wizard-panel>div{margin-bottom:0}
+.route-wizard-review{display:grid;gap:12px}
+.route-wizard-review-head{padding:4px 2px 10px}
+.route-wizard-kicker{font:700 10px 'JetBrains Mono';letter-spacing:.14em;color:var(--cyan)}
+.route-wizard-review-head h3{margin:7px 0;font-size:20px;color:var(--text-bright)}
+.route-wizard-review-head p{margin:0;color:var(--muted);font-size:12px}
+.route-wizard-summary-card{padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--panel-elevated)}
+.route-wizard-summary-card h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.08em}
+.route-wizard-summary-card strong{display:block;color:var(--text-bright);font-size:14px}
+.route-wizard-summary-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px;overflow-wrap:anywhere}
+.route-wizard-summary-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--border);font-size:12px}
+.route-wizard-summary-row b{color:var(--cyan);text-align:right}
+.route-wizard-actions{display:flex;gap:8px;margin-left:auto}
+#route-wizard-prev:disabled{opacity:.35;cursor:not-allowed}
+#modal-route .modal-footer{display:flex;align-items:center;gap:8px}
+@media(max-width:700px){.route-wizard-steps{grid-template-columns:repeat(5,minmax(62px,1fr));overflow-x:auto;padding:10px}.route-wizard-step{justify-content:center;padding:8px 5px}.route-wizard-step b{display:none}.route-wizard-actions{gap:6px}.route-wizard-actions button{padding:8px 10px;font-size:11px}}
+</style>
+
+<script src="/static/routes-topology.js"></script>
 </body>
 </html>
