@@ -1,52 +1,25 @@
 # Makasna SRT Video Transport Gateway Wiki
 
-Welcome to the **Makasna Broadcast Infrastructure Wiki**. This knowledge base provides comprehensive technical documentation, network specifications, hardware encoder configurations, and multi-client distribution guides.
+Technical documentation for operating, configuring, and troubleshooting the **Makasna Live Video Transport Gateway**.
 
 ---
 
-## 📚 Table of Contents
+## Documentation Index
 
-1. **[Installation](Installation.md)**
-   - Clean Ubuntu installation
-   - MediaMTX, Python, FFmpeg, systemd, and firewall
-   - Environment variables and secret handling
+* **[Server Installation, Updates & Rollback](../../INSTALL.md)** *(canonical setup guide)*
+  * Clean Ubuntu 22.04/24.04 deployment (`scripts/install.sh`), MediaMTX setup, systemd, UFW, backups, updates, and rollback.
 
-2. **[Operations](Operations.md)**
-   - Daily checks, route lifecycle, backups, and updates
-
-3. **[Troubleshooting](Troubleshooting.md)**
-   - Service, ingest, route, SLS, and port diagnostics
-
-4. **[Security](Security.md)**
-   - Secret handling, API exposure, firewall, and credential rotation
-
-5. **[Uninstall & Rollback](Uninstall-and-Rollback.md)**
-   - Safe removal and known-good commit rollback
-
-6. **[Architecture & Signal Flow](Architecture-and-Signal-Flow.md)**
-   - MediaMTX & SRT Core Integration
-   - Supervised Route Pipeline & Dual-Source Failover
-   - High-Density Playout & Fan-Out Mechanics
-
-7. **[Ingest Contribution Guide (Field Encoders)](Ingest-Contribution-Guide.md)**
-   - OBS Studio SRT Configuration
-   - vMix Broadcast Setup
-   - Hardware Encoders (Kiloview, Haivision, LiveU, Teradek)
-   - Strict Closed GOP & Latency Tuning
-
-8. **[Playout & Distribution: TV Pool vs Dedicated](Playout-and-Distribution.md)**
-   - Solution A: **SRT Live Server (SLS) Multi-Client Hub (Port 12105)**
-     - Simultaneous callers without Stream ID (empty streamid fallback)
-     - Real-time receiver telemetry integration (`/api/sls/stat`)
-   - Solution B: **1:1 Dedicated Sockets (Ports 12106, 12107, etc.)**
-   - Solution C: **MediaMTX Pull with Stream ID (Port 8890)**
-
-9. **[Audio Monitoring & True Peak Metering](Audio-Monitoring-and-Metering.md)**
-   - Dual-scale ballistics: dBFS (-60 to 0) & dBVU (-20 to +3)
-   - Real-time Digital Clipping alert threshold
-   - Auto MP2/AC3 to AAC transcoding for RTMP fan-out
-
-10. **[Port Reference & Network Security](Port-Reference-and-Firewall.md)**
-   - UDP & TCP Port Table
-   - Cloud Firewall / Security Group configuration
-   - Latency buffer calculations based on RTT
+1. **[Architecture & Signal Flow](Architecture-and-Signal-Flow.md)**
+   * MediaMTX core, Gunicorn multi-worker Leader IPC, FFmpeg supervision, `STANDBY_SLATE` failover, and preview proxies.
+2. **[Operations & Security](Operations.md)**
+   * Overview console, SVG Route Topology & Guided Wizard, Event Log, multi-operator accounts, daily checks, backups, and hardening rules.
+3. **[Ingest Contribution Guide](Ingest-Contribution-Guide.md)**
+   * OBS Studio, vMix, hardware encoders, Direct Stream URLs, and Server RTMP ingest.
+4. **[Playout & Distribution](Playout-and-Distribution.md)**
+   * SLS TV Pool (`12105`), dedicated 1:1 listeners (`12106–12150`), MediaMTX `read:` pulls (`8890`), RTMP push, video transcoding, and audio channel mapping.
+5. **[SLS Hub Setup (Port 12105)](SLS-Hub-Setup.md)**
+   * Building patched `srt-live-server` (`scripts/patch-sls.sh`), `/etc/sls/sls.conf`, `sls-slate.service`, and live stats webhook verification.
+6. **[Port Reference & Firewall](Port-Reference-and-Firewall.md)**
+   * Complete TCP/UDP port matrix, UFW rules, and RTT-based SRT latency sizing.
+7. **[Troubleshooting](Troubleshooting.md)**
+   * Diagnosing dashboard, MediaMTX ingest, route startup, multi-worker IPC, and SLS hub issues.

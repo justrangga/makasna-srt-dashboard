@@ -1,23 +1,27 @@
 # Architecture and Signal Flow
 
-## Components
+## Core Components
 
-- **MediaMTX** accepts SRT, RTMP, and RTSP contributions and exposes local status through its API.
-- **Makasna Dashboard** authenticates operators, displays telemetry, stores route definitions, and supervises FFmpeg route processes.
-- **FFmpeg** relays, fan-outs, remuxes, and transcodes when required.
-- **SLS** is optional. It serves a multi-client SRT TV Pool for receivers that cannot provide an SRT Stream ID.
+- **MediaMTX (`:8890` SRT, `:1935` RTMP, `:8554` RTSP, `:8888` HLS, `:8889` WebRTC)** accepts field contributions and exposes live path/connection telemetry on `127.0.0.1:9997`.
+- **Makasna Dashboard (`:8080` Gunicorn)** serves the web UI, REST API, and same-origin `/hls` + `/whep` preview proxies across `--workers 3 --threads 4 --worker-class gthread`.
+- **Leader IPC & Route Supervisor** elects one Gunicorn worker via `supervisor.lock` to run the background supervision loop and Unix socket RPC server (`supervisor.sock`), ensuring all workers share one authoritative view of running FFmpeg processes, SLS stats, and events.
+- **FFmpeg Pipelines** ingest from Primary/Secondary sources (falling back to local `STANDBY_SLATE` when MediaMTX inputs are offline) and fan out to SRT, SLS, and RTMP targets.
+- **SLS (`:12105` UDP, optional)** serves concurrent hardware decoders that cannot pass an SRT Stream ID.
 
-## Normal signal path
+## Signal Path
 
 ```text
-Field encoder -> SRT publish:STREAM -> MediaMTX :8890
-MediaMTX -> Dashboard telemetry via localhost :9997
-Dashboard route -> FFmpeg -> receiver/CDN/SLS
-SLS :12105 -> many caller-mode hardware receivers
+Field Encoder / Direct URL / RTMP ──▶ MediaMTX (:8890 / :1935)
+                                             │
+                 127.0.0.1:9997 (API) ◀──────┴──────▶ Supervisor Leader (FFmpeg)
+                         │                                   │
+                         ▼                                   ├──▶ Dedicated SRT (12106+)
+               Dashboard (:8080 UI/API)                      ├──▶ RTMP / RTMPS / CDN
+               & Preview (/hls, /whep)                       └──▶ SLS (:12105) ──▶ TV Pool Decoders
 ```
 
-## Boundary rules
+## Boundary Rules
 
-The dashboard is not a replacement for MediaMTX. MediaMTX must be installed, running, and reachable on the configured local API address before route monitoring works. SLS is also independent: installing the dashboard does not create an SLS binary or service.
-
-Keep the MediaMTX API on localhost and use the dashboard or a protected reverse proxy for operator access.
+- MediaMTX must be installed and reachable at `127.0.0.1:9997` before live ingest telemetry and local MediaMTX routing work.
+- Never expose port `9997` publicly; keep MediaMTX API bound to localhost and protect operator access behind dashboard authentication (or HTTPS reverse proxy).
+- `sls` and `sls-slate` are optional standalone systemd services installed separately from the dashboard process.

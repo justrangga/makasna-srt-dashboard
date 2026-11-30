@@ -6,116 +6,73 @@
   <b>Enterprise SRT Live Video Transport Gateway, Failover Switching & Multi-Destination Playout Engine</b>
 </p>
 
-<p align="center">
-  <img src="https://img.shields.io/badge/SRT-Reliable%20Transport-00E5FF?style=flat-square" alt="SRT" />
-  <img src="https://img.shields.io/badge/MediaMTX-v1.11+-3B82F6?style=flat-square" alt="MediaMTX" />
-  <img src="https://img.shields.io/badge/FFmpeg-Transcode%20%26%20ISO%20Rec-F59E0B?style=flat-square" alt="FFmpeg" />
-</p>
-
 ---
 
-## Technical Overview & Architecture
+## Architecture Overview
 
-**Makasna Live Video Transport Gateway** is an enterprise broadcast gateway built on Python/Flask, MediaMTX, and FFmpeg. The platform is designed for mission-critical video contribution, hot-standby failover switching, real-time audio/video transcoding, sub-second latency monitoring, and multi-destination fan-out distribution.
+**Makasna Live Video Transport Gateway** is a broadcast transport and routing platform built on Python/Flask (Gunicorn), MediaMTX, FFmpeg, and optional SRT Live Server (SLS). It provides real-time ingest monitoring, interactive SVG route topology, hot-standby failover with `STANDBY_SLATE` fallback, multi-destination fan-out, and sub-second WebRTC/HLS previewing.
 
-```
-                  ┌────────────────────────────────────────────────────────┐
-                  │              INBOUND CONTRIBUTION                      │
-                  │   OBS / vMix / Hardware Encoders / Remote SRT / RTMP   │
-                  └──────────────────────────┬─────────────────────────────┘
-                                             │
-                                             ▼
-                  ┌────────────────────────────────────────────────────────┐
-                  │                 MEDIAMTX CORE ENGINE                   │
-                  │    • SRT Ingest (UDP 8890)    • RTMP Ingest (TCP 1935) │
-                  │    • RTSP Server (TCP 8554)   • HLS/fMP4 (Port 8888)   │
-                  │    • WebRTC (<300ms)          • REST API (Port 9997)   │
-                  └──────────────┬───────────────────────────┬─────────────┘
-                                 │                           │
-                   Inbound Poll  │             FFmpeg Bridge │ (Dynamic Routes)
-                                 ▼                           ▼
-        ┌──────────────────────────────────┐   ┌───────────────────────────────┐
-        │   INBOUND INGEST MONITOR         │   │   SUPERVISED ROUTE PIPELINE   │
-        │   • Real-time Stream ID Detector │   │   • Primary / Secondary Source│
-        │   • Bitrate, RTT, Loss, Drops    │   │   • Hot-Standby Failover      │
-        │   • Instant Preview & + Route    │   │   • Circuit Breaker (Backoff) │
-        └──────────────────────────────────┘   └───────────────┬───────────────┘
-                                                               │
-                       ┌───────────────────────────────────────┴───────────────────────────────────────┐
-                       │                                       │                                       │
-                       ▼                                       ▼                                       ▼
-        ┌──────────────────────────────┐        ┌──────────────────────────────┐        ┌──────────────────────────────┐
-        │   MULTI-DESTINATION FAN-OUT  │        │  SLS TV POOL HUB (12105)     │        │   OPERATOR PREVIEW & AUDIT   │
-        │   • SRT Caller / Listener    │        │   • Dozens of Simultaneous   │        │   • fMP4 HLS Buffer (12s)    │
-        │   • RTMP / RTMPS / CDN       │        │   • Decoder Pulls (No Stream │        │   • WebRTC Sub-Second (<0.3s)│
-        │   • UDP MPEG-TS / RTSP       │        │   • ID Required) + Live      │        │   • Same-Origin Proxy        │
-        │   • Auto MP2->AAC Transcode  │        │   • Client Telemetry         │        │   • Audio Digital Clip Alert │
-        └──────────────────────────────┘        └──────────────────────────────┘        └──────────────────────────────┘
+```text
+                    INBOUND CONTRIBUTION
+       OBS / vMix / Hardware Encoders / Direct Stream / RTMP
+                             │
+                             ▼
+                    MEDIAMTX CORE ENGINE
+   • SRT Ingest (:8890 UDP)      • RTMP Ingest (:1935 TCP)
+   • RTSP Server (:8554 TCP)     • HLS fMP4 (:8888 TCP)
+   • WebRTC WHEP (:8889 TCP/UDP) • Control API (127.0.0.1:9997)
+             │                                │
+             │ Telemetry & Preview            │ FFmpeg Route Pipelines
+             ▼                                ▼
+  MAKASNA DASHBOARD (Gunicorn :8080) ──▶ MULTI-DESTINATION FAN-OUT
+  • Overview Operations Console          • SRT Caller / Dedicated Listeners (12106+)
+  • Interactive SVG Topology & Wizard    • SLS TV Pool Hub (:12105 UDP, no Stream ID)
+  • Multi-Worker Leader IPC & Failover   • RTMP / RTMPS (Auto MP2/AC3 -> AAC)
+  • Event Log & Multi-Operator Auth      • Direct SRT Local (MediaMTX republish)
 ```
 
 ---
 
 ## Core Capabilities
 
-### 1. Ingestion & Hot-Standby Failover
-* **Dual-Source Redundancy:** Every broadcast route supports independent Primary Contribution and Secondary Failover inputs.
-* **Failover Policies:** `Maintain Primary`, `Invert (Stick to Secondary)`, or `Manual Switch`.
-* **Protocols Supported:**
-  * **SRT Listener:** Dedicated UDP port binding for remote contributions.
-  * **SRT Caller:** Actively pulls live video streams from remote edge encoders or transmitters.
-  * **SRT Rendezvous:** Bidirectional peer-to-peer NAT traversal.
-  * **Local Inbound Stream:** Captures incoming feeds on MediaMTX (e.g. `publish:STREAM_ID`).
-  * **Direct Stream URLs:** RTSP, RTMP, HTTP-TS, and UDP TS.
-* **Security & Latency Tuning:** SRT AES-128/256 passphrase encryption and custom latency buffer (200 ms to 8000 ms).
-* **Live Probing (`ffprobe`):** On-demand inspection of codecs, video resolution, color space, and audio channels before route startup.
+### 1. Ingest, Failover & Supervision
+* **Input Modes:** `SRT Caller`, `Direct Stream` (HLS, RTMP, RTSP, HTTP-TS, plus YouTube/Twitch via `yt-dlp`), `Server RTMP` (`:1935` with generated stream key), plus API support for `SRT Listener`, `SRT Rendezvous`, `Local MediaMTX`, and `UDP`.
+* **Hot-Standby Failover:** Independent Primary and Secondary inputs with `Auto Failover` or `Manual Switch` policies, exponential backoff circuit breaker, and automatic `STANDBY_SLATE` (`sls-slate.service`) idle-graphics fallback when sources go offline.
+* **Live Probing (`ffprobe`):** Inspect codecs, resolution, and audio streams before starting a route.
+* **Multi-Worker Leader IPC:** Gunicorn runs `--workers 3 --threads 4 --worker-class gthread` so HLS/WHEP proxies stay non-blocking while a single elected supervisor leader coordinates FFmpeg lifecycles, SLS telemetry, and event logs over Unix socket RPC.
 
-### 2. Multi-Destination Fan-Out Distribution
-* Egress single inbound feeds to multiple simultaneous targets:
-  * **SRT Caller / Listener** (Studio playout clients, remote receivers).
-  * **RTMP / RTMPS** (YouTube Live, Facebook Live, Twitch, custom CDN endpoints).
-  * **UDP MPEG-TS Unicast / Multicast** (Studio hardware IRDs and decoders).
-  * **RTSP / HTTP-TS**.
-* **Zero-Copy Passthrough:** Native `-c copy` default ensures 0% CPU overhead and zero bitstream loss.
-* **Automated Audio Remuxing:** Automatically transcodes legacy broadcast MPEG-1 Layer II (MP2) or AC3 audio to AAC (`128k/160k`) on FLV/RTMP destinations to prevent muxer crashes without re-encoding video streams.
-* **SRT Live Server (SLS) Multi-Client Hub (Port 12105):**
-  * Solves hardware decoder limitations where legacy receivers do not support SRT `streamid`.
-  * Allows dozens of simultaneous downstream clients/decoders to pull from a single egress port (`srt://SERVER:12105`) without requiring stream keys or Stream IDs.
-  * Native real-time telemetry forwarding (`/api/sls/stat`): dynamically monitors connected client IPs, egress bitrate, and health inside the Active Listeners panel.
-  * Synchronized route lifecycle: listener telemetry automatically activates only when the route is running and clears when stopped.
-* **Single Dedicated Listeners (Ports 12106, 12107, etc.):**
-  * Point-to-point 1:1 dedicated SRT listener sockets for specialized downlinks and independent studio receivers.
+### 2. Multi-Destination Fan-Out & Transcoding
+* **Egress Targets:** Simultaneous fan-out to `SRT Caller`, `SRT Listener` (SLS TV Pool `:12105` or dedicated 1:1 listeners `12106–12150`), `Direct SRT Local`, and `RTMP / RTMPS`.
+* **Zero-Copy & Video Processing:** Default `-c:v copy` passthrough, or optional transcoding (`libx264`/codec, bitrate, scaling `1080p`/`720p`/`576p`/`480p`, `bwdif` deinterlace, FPS conversion).
+* **Audio Track & Channel Mapping:** Multi-track selection (`audio_track`), stereo/mono channel extraction (`ch1_ch2`, `ch3_ch4`, `ch5_ch6`, `ch7_ch8`, `ch1_mono`–`ch4_mono`, custom `pan=`), and automatic AAC transcoding for RTMP/FLV outputs.
+* **SLS TV Pool Hub (`12105`):** Serves concurrent hardware decoders that lack SRT `Stream ID` support via empty-streamid fallback (`live/live/stream`) and live player telemetry (`/api/sls/stat`).
+
+### 3. Operations Console & Security
+* **Web UI:** `Overview` (live CPU/RAM/network chart, inbound/egress connections, recent events), `Routes` (interactive SVG Topology + List view, Route Inspector, 5-step Guided Route Wizard, Clone/Restart/Switch Source), `Event Log`, and `Settings` (MediaMTX SRT port, multi-operator accounts, SOP PDF download).
+* **Preview & Diagnostics:** Built-in WebRTC (WHEP) and fMP4 HLS players (`/preview/<stream>` and Telemetry modal), ICMP ping diagnostics (`/api/diagnostics/ping`), and public read-only health check (`/diag`).
+* **First-Run Setup & Auth:** `/setup` wizard stores Scrypt/PBKDF2 hashed credentials in `auth_config.json` (`0600`) with support for multiple operator accounts.
 
 ---
 
 ## Network Port Allocation
 
-| Port | Protocol | Service | Description |
+| Port | Protocol | Service | Purpose |
 |:---:|:---:|:---|:---|
-| **8080** | TCP | Flask Web Dashboard & Reverse Proxy | Web UI, REST API, HLS stream proxy |
-| **8890** | UDP | MediaMTX SRT Server | Inbound contribution and reader pull |
-| **1935** | TCP | MediaMTX RTMP Server | Inbound RTMP contributions |
-| **8554** | TCP | MediaMTX RTSP Server | Inbound and outbound RTSP feeds |
-| **8888** | TCP | MediaMTX HLS Native Engine | Low-latency fMP4 HLS player engine |
-| **8889** | TCP | MediaMTX WebRTC Server | Sub-second browser monitoring |
-| **9997** | TCP | MediaMTX Control API | Internal telemetry and active session listing |
-| **12105** | UDP | SRT Live Server (SLS) Multi-Client Hub | Simultaneous pull for decoders without Stream ID (TV Pool) |
-| **12106–12150**| UDP | Dedicated Route Listeners | 1:1 dedicated SRT listener sockets for specific receivers |
+| **8080** | TCP | Makasna Dashboard (Gunicorn) | Web UI, REST API, HLS & WHEP reverse proxy |
+| **8890** | UDP | MediaMTX SRT | Primary SRT ingest (`publish:`) and egress (`read:`) |
+| **1935** | TCP | MediaMTX RTMP | RTMP ingest |
+| **8554** | TCP | MediaMTX RTSP | Internal/local RTSP stream relay |
+| **8888** | TCP | MediaMTX HLS | Low-latency fMP4 HLS engine |
+| **8889** | TCP/UDP | MediaMTX WebRTC | WHEP signaling (TCP) and media transport (UDP) |
+| **9997** | TCP | MediaMTX Control API | Localhost-only (`127.0.0.1`) telemetry and config API |
+| **12105** | UDP | SLS Multi-Client Hub | Concurrent decoder pulls without Stream ID (TV Pool) |
+| **12106–12150** | UDP | Dedicated Route Listeners | 1:1 point-to-point SRT listener sockets |
 
 ---
 
-## Server Installation & Setup
+## Installation
 
-### Prerequisites
-* Ubuntu 22.04 LTS or newer
-* Python 3.10+ with `venv`
-* FFmpeg 6.0+ (`ffmpeg`, `ffprobe`)
-* MediaMTX v1.11+
-
-### Installation Steps
-
-For a clean server installation, follow **[INSTALL.md](INSTALL.md)** from top to bottom. It covers Ubuntu prerequisites, MediaMTX API configuration, FFmpeg, the Python virtual environment, secret environment variables, systemd, firewall rules, health checks, backups, updates, and troubleshooting.
-
-Quick start after cloning:
+Follow **[INSTALL.md](INSTALL.md)** for full Ubuntu 22.04/24.04 setup, MediaMTX configuration, firewall rules, and optional SLS installation.
 
 ```bash
 git clone https://github.com/justrangga/makasna-srt-dashboard.git /srv/makasna-dashboard
@@ -125,15 +82,14 @@ sudoedit /etc/makasna-dashboard.env
 sudo systemctl restart makasna-dashboard
 ```
 
-Do not expose the dashboard before completing the first-run setup wizard; it creates the operator account with a hashed password. Do not expose the MediaMTX API on the public interface.
+Complete the one-time `/setup` wizard in the browser before exposing the dashboard, and keep MediaMTX API (`9997`) bound to `127.0.0.1`.
 
-The repository also includes:
+Local validation:
 
-* `systemd/makasna-dashboard.service`: production systemd unit.
-* `config/mediamtx.yml.example`: MediaMTX API/SRT baseline.
-* `.env.example`: environment variable template with no real credentials.
-* `scripts/install.sh`: repeatable dependency and service setup.
-* `Makefile`: local syntax check and smoke-test commands.
+```bash
+make check   # Python compileall + bash syntax check
+make test    # Unit & multi-worker IPC smoke tests
+```
 
 ---
 
@@ -141,25 +97,44 @@ The repository also includes:
 
 | Endpoint | Method | Description |
 |:---|:---:|:---|
-| `/api/status` | `GET` | System telemetry, CPU, memory, disk, and gateway status |
-| `/api/routes` | `GET`, `POST` | List all routes or create a new broadcast route |
-| `/api/routes/<id>` | `PUT`, `DELETE` | Update route configuration or delete an existing route |
-| `/api/routes/<id>/start` | `POST` | Start route ingestion and fan-out pipelines |
-| `/api/routes/<id>/stop` | `POST` | Stop active route execution cleanly |
-| `/api/srt/inbound` | `GET` | List active inbound SRT publishers and connected readers (including SLS) |
-| `/api/sls/stat` | `POST` | Webhook endpoint for SLS daemon live player statistics |
-| `/api/auth/credentials` | `POST` | Change operator username/password (requires current password) |
-| `/download/sop` | `GET` | Download the one-page SOP quick reference (PDF) |
+| `/diag` | `GET` | Public read-only MediaMTX path & SRT connection diagnostic |
+| `/api/system/stats` | `GET` | Host CPU, memory, disk, network RX/TX, and uptime |
+| `/api/system/health` | `GET` | Aggregated gateway health, SRT counts, and route summary |
+| `/api/routes` | `GET`, `POST` | List routes or create a new broadcast route |
+| `/api/routes/<id>` | `GET`, `PUT`, `DELETE` | Inspect, update, or delete a route |
+| `/api/routes/<id>/start` | `POST` | Start route pipeline |
+| `/api/routes/<id>/stop` | `POST` | Stop route pipeline |
+| `/api/routes/<id>/restart` | `POST` | Restart route pipeline |
+| `/api/routes/<id>/clone` | `POST` | Duplicate a route (disabled by default) |
+| `/api/routes/<id>/switch-source` | `POST` | Switch active source (`primary` / `secondary`) |
+| `/api/routes/<id>/telemetry` | `GET` | Per-route bitrate, RTT, loss, and destination status |
+| `/api/probe` | `POST` | Run `ffprobe` on a candidate input stream |
+| `/api/srt/inbound` | `GET` | Active MediaMTX SRT connections and SLS hub listeners |
+| `/api/sls/stat` | `POST` | Webhook receiver for SLS daemon client statistics |
+| `/api/events` | `GET`, `DELETE` | Query or clear gateway audit events |
+| `/api/srt/port` | `GET`, `POST` | Read or update MediaMTX SRT listen port |
+| `/api/auth/credentials` | `POST` | Update current operator username/password |
+| `/api/auth/users` | `GET`, `POST` | List or create operator accounts |
+| `/api/auth/users/<username>` | `DELETE` | Remove an operator account |
+| `/api/diagnostics/ping` | `GET`, `POST` | ICMP ping latency/loss probe from gateway |
+| `/download/sop` | `GET` | Download one-page SOP PDF (`static/Makasna_SOP.pdf`) |
 
 ---
 
-## Operational Guide & Wiki
+## Documentation & Wiki
 
-* Complete operations guide: **[PANDUAN.md](PANDUAN.md)**.
-* Technical Wiki: **[docs/wiki/Home.md](docs/wiki/Home.md)**:
-  * **[Playout & Distribution (SLS TV Pool vs Dedicated)](docs/wiki/Playout-and-Distribution.md)**
-  * **[Ingest Contribution Guide (OBS, vMix, Hardware Encoders)](docs/wiki/Ingest-Contribution-Guide.md)**
-  * **[Port Reference & Firewall Guide](docs/wiki/Port-Reference-and-Firewall.md)**
+* **[INSTALL.md](INSTALL.md)** — Server installation, systemd, UFW, updates, and rollback
+* **[PANDUAN.md](PANDUAN.md)** — Day-to-day broadcast operations quick guide
+* **[Technical Wiki](docs/wiki/Home.md)**:
+  * [Architecture & Signal Flow](docs/wiki/Architecture-and-Signal-Flow.md)
+  * [Operations & Security](docs/wiki/Operations.md)
+  * [Ingest Contribution Guide](docs/wiki/Ingest-Contribution-Guide.md)
+  * [Playout & Distribution](docs/wiki/Playout-and-Distribution.md)
+  * [SLS Hub Setup (Port 12105)](docs/wiki/SLS-Hub-Setup.md)
+  * [Port Reference & Firewall](docs/wiki/Port-Reference-and-Firewall.md)
+  * [Troubleshooting](docs/wiki/Troubleshooting.md)
+
+---
 
 ## License
 

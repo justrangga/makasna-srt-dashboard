@@ -1,50 +1,35 @@
-# Playout & Distribution Guide: TV Pool vs Dedicated
+# Playout & Distribution Guide
 
-Makasna Gateway provides flexible egress options tailored to different broadcast receiver hardware limitations.
-
----
-
-## 1. Solution A: SLS Multi-Client Hub (Port 12105) — TV Pool
-
-### The Problem It Solves
-Many legacy hardware decoders (such as older set-top boxes, rackmount satellite IRDs, and closed-circuit decoders) do not feature an input field for SRT `Stream ID`. Traditional FFmpeg 1:1 listener sockets will lock to the first connected caller, causing connection refusal (`connection rejected`) for any additional receivers.
-
-### The SLS Solution
-We patched and integrated **SRT Live Server (Edward-Wu/srt-live-server)** into the gateway:
-* **Port:** `12105` (UDP)
-* **Empty StreamID Fallback:** Decoders connecting without a Stream ID are automatically routed to `live/live/stream`.
-* **Simultaneous Callers:** Supports **dozens of TV stations / decoders pulling concurrently** from the same port.
-* **Live Telemetry Forwarding:** SLS pushes client metrics every 2 seconds to `/api/sls/stat`. Connected decoders are displayed in the dashboard's **Active Listeners** table with:
-  * Stream ID: `HUB_SLS:12105`
-  * Remote IP & Port (e.g., `36.80.110.12:61281`)
-  * Real-time Egress Bitrate (`Mbps`)
-  * Route Name: `SLS TV Pool (Port 12105)`
-  * Health status
-
-### Client Configuration (Downstream Receiver / Decoder)
-| Parameter | Value | Notes |
-|:---|:---|:---|
-| **Protocol** | `SRT (Caller)` | Mode Caller / Pull |
-| **Hostname / IP** | `IP_SERVER` | Server public IP address |
-| **Port** | `12105` | Hub port for TV Pool |
-| **Stream ID** | *(Leave blank)* | Empty streamid fallback |
-| **Passphrase** | *(Leave blank)* | No encryption |
-| **Latency** | `200` ms | Set higher (e.g. 1000–2000 ms) if on public WAN |
+Makasna Gateway supports concurrent multi-destination egress with zero-copy passthrough or selective transcoding and audio channel mapping.
 
 ---
 
-## 2. Solution B: 1:1 Dedicated Listeners (Port 12106, 12107, etc.)
+## 1. SLS Multi-Client Hub (Port `12105` — TV Pool)
 
-When a dedicated client or studio requires an isolated port that is strictly bound point-to-point:
-* **Port Range:** `12106`–`12150` (UDP)
-* **Mode:** Single Receiver Dedicated (1:1)
-* **Stream ID:** Not required.
-* **Passphrase:** Optional AES passphrase can be set per destination in the Route configuration.
+Use when hardware decoders lack an SRT `Stream ID` field or when many receivers pull simultaneously:
+* **Route Destination:** `SRT Listener` on port `12105` (the engine feeds local SLS via `srt://127.0.0.1:12105?mode=caller&streamid=uplive/live/stream`).
+* **Decoder Setup:** `SRT Caller`, **Host:** `SERVER_IP`, **Port:** `12105`, **Stream ID:** *(empty)*, **Passphrase:** *(empty)*, **Latency:** `200–2000 ms`.
+* **Live Telemetry:** SLS reports active receivers every 2 seconds to `/api/sls/stat`; clients appear under **Active Listeners** (`HUB_SLS:12105`) only while a hub route is running.
 
 ---
 
-## 3. Solution C: MediaMTX Stream ID Ingest / Egress (Port 8890)
+## 2. Dedicated 1:1 Listeners (Ports `12106–12150`)
 
-For software receivers (vMix, OBS Studio, VLC) and modern decoders that support SRT Stream IDs:
-* **Ingest (Field Contribution):** `srt://IP_SERVER:8890?streamid=publish:STREAM_NAME`
-* **Egress (Studio Playout):** `srt://IP_SERVER:8890?streamid=read:STREAM_NAME`
+For isolated point-to-point receivers:
+* **Route Destination:** `SRT Listener` on a dedicated port (`12106+`, optional AES passphrase).
+* **Decoder Setup:** `SRT Caller` to `SERVER_IP:<PORT>` with an empty Stream ID.
+
+---
+
+## 3. MediaMTX Stream ID Pull (Port `8890`) & Direct SRT Local
+
+* **vMix / VLC / Software Receivers:** Pull directly from MediaMTX using `srt://SERVER_IP:8890?streamid=read:STREAM_NAME`.
+* **Direct SRT Local (`srt_local`):** Republishes a processed route output back into local MediaMTX (`publish:<stream_id>`) so browsers (WebRTC/HLS) and `read:` clients can consume the routed stream.
+
+---
+
+## 4. RTMP / RTMPS & Media Processing
+
+* **Video:** Defaults to `-c:v copy` (zero-copy). Optional transcode supports bitrate control, resolution scaling (`1080p`, `720p`, `576p`, `480p`), deinterlacing (`bwdif=mode=1`), and FPS conversion (`25`, `30`, `50`, `60`).
+* **Audio Track & Channel Mapping:** Select `audio_track` index or extract stereo pairs / split mono channels (`ch1_ch2`, `ch3_ch4`, `ch5_ch6`, `ch7_ch8`, `ch1_mono`–`ch4_mono`, or custom `pan=`).
+* **RTMP Audio Compatibility:** FLV/RTMP targets automatically transcode audio to AAC (`48 kHz`) when needed so MP2/AC3 broadcast feeds do not break CDN muxing.
