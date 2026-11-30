@@ -26,6 +26,9 @@ import uuid
 import logging
 import fcntl
 import ipaddress
+import socket
+import struct
+import tempfile
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timezone, timedelta
 from functools import wraps
@@ -130,9 +133,11 @@ def get_active_credentials():
     return DASHBOARD_USER, DASHBOARD_PASS, False
 
 ROUTES_FILE = os.path.join(BASE_DIR, "routes.json")
+ROUTES_LOCK_FILE = ROUTES_FILE + ".lock"
 LEGACY_FORWARDS_FILE = os.path.join(BASE_DIR, "forwards.json")
 EVENTS_FILE = os.path.join(BASE_DIR, "events.json")
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
+os.makedirs(LOGS_DIR, exist_ok=True)
 # Rotating Audit & System Loggers
 AUDIT_LOG_FILE = os.path.join(LOGS_DIR, "system_audit.log")
 audit_handler = RotatingFileHandler(AUDIT_LOG_FILE, maxBytes=10*1024*1024, backupCount=5, encoding="utf-8")
@@ -144,6 +149,19 @@ if not logger.handlers:
 
 MEDIAMTX_API = os.environ.get("MEDIAMTX_API", "http://127.0.0.1:9997")
 MEDIAMTX_CONF = os.environ.get("MEDIAMTX_CONF", "/etc/mediamtx/mediamtx.yml")
+
+# Multi-worker Gunicorn coordination:
+# Gunicorn runs multiple threaded workers (`--workers 3 --threads 4 --worker-class gthread`)
+# so slow /hls blocking reloads never stall polling. One worker holds supervisor.lock
+# as the process-management leader and serves internal RPC over a Unix domain socket
+# so all workers share one authoritative view of active routes, SLS stats, and events.
+IS_SUPERVISOR_LEADER = False
+_leader_init_lock = threading.Lock()
+_route_ops_lock = threading.Lock()
+_SUPERVISOR_SOCK_PATH = os.environ.get("MAKASNA_SUPERVISOR_SOCK") or os.path.join(
+    tempfile.gettempdir(),
+    f"makasna_sup_{hashlib.sha1(os.path.abspath(BASE_DIR).encode('utf-8')).hexdigest()[:12]}.sock",
+)
 
 # Global active processes & telemetry state
 # route_id -> {
@@ -166,11 +184,50 @@ def now_iso():
     return datetime.now(timezone.utc).isoformat()
 
 
+def _sock_send_msg(sock, obj):
+    raw = json.dumps(obj).encode("utf-8")
+    sock.sendall(struct.pack("!I", len(raw)) + raw)
+
+
+def _sock_recv_exact(sock, size):
+    buf = bytearray()
+    while len(buf) < size:
+        chunk = sock.recv(size - len(buf))
+        if not chunk:
+            raise EOFError("IPC socket closed")
+        buf.extend(chunk)
+    return bytes(buf)
+
+
+def _sock_recv_msg(sock):
+    header = _sock_recv_exact(sock, 4)
+    (length,) = struct.unpack("!I", header)
+    if length > 16 * 1024 * 1024:
+        raise ValueError("IPC message too large")
+    body = _sock_recv_exact(sock, length)
+    return json.loads(body.decode("utf-8"))
+
+
 _events_cache = None
 _events_dirty = False
 
-def log_event(route_id, route_name, event_type, message, level="info"):
-    global _events_cache, _events_dirty
+
+def _ensure_events_loaded():
+    global _events_cache
+    if _events_cache is None:
+        if os.path.exists(EVENTS_FILE):
+            try:
+                with open(EVENTS_FILE, "r") as f:
+                    loaded = json.load(f)
+                    _events_cache = loaded if isinstance(loaded, list) else []
+            except Exception:
+                _events_cache = []
+        else:
+            _events_cache = []
+
+
+def _local_log_event(route_id, route_name, event_type, message, level="info"):
+    global _events_dirty
     entry = {
         "id": str(uuid.uuid4())[:8],
         "timestamp": now_iso(),
@@ -181,15 +238,7 @@ def log_event(route_id, route_name, event_type, message, level="info"):
         "level": level
     }
     with events_lock:
-        if _events_cache is None:
-            if os.path.exists(EVENTS_FILE):
-                try:
-                    with open(EVENTS_FILE, "r") as f:
-                        _events_cache = json.load(f)
-                except Exception:
-                    _events_cache = []
-            else:
-                _events_cache = []
+        _ensure_events_loaded()
         _events_cache.insert(0, entry)
         if len(_events_cache) > 500:
             del _events_cache[500:]
@@ -206,6 +255,44 @@ def log_event(route_id, route_name, event_type, message, level="info"):
             logger.info(log_line)
     except Exception:
         pass
+
+
+def _local_get_events(limit=100):
+    with events_lock:
+        _ensure_events_loaded()
+        return list(_events_cache[:limit])
+
+
+def _local_clear_events():
+    global _events_cache, _events_dirty
+    with events_lock:
+        _events_cache = []
+        _events_dirty = True
+        try:
+            tmp = EVENTS_FILE + f".tmp.{os.getpid()}"
+            with open(tmp, "w") as f:
+                json.dump([], f)
+            os.replace(tmp, EVENTS_FILE)
+            _events_dirty = False
+        except Exception:
+            pass
+
+
+def log_event(route_id, route_name, event_type, message, level="info"):
+    if IS_SUPERVISOR_LEADER:
+        _local_log_event(route_id, route_name, event_type, message, level=level)
+        return
+    try:
+        _rpc_call("log_event", {
+            "route_id": route_id,
+            "route_name": route_name,
+            "event_type": event_type,
+            "message": message,
+            "level": level,
+        }, timeout=5.0)
+    except Exception:
+        _local_log_event(route_id, route_name, event_type, message, level=level)
+
 
 def flush_events_to_disk():
     global _events_dirty
@@ -304,16 +391,57 @@ def load_routes():
 def save_routes(routes):
     global _routes_cache, _routes_cache_mtime
     with _routes_lock:
-        tmp = ROUTES_FILE + f".tmp.{os.getpid()}"
-        with open(tmp, "w") as f:
-            json.dump(routes, f, indent=2)
-        os.replace(tmp, ROUTES_FILE)
-        _routes_cache = list(routes)
+        lock_fp = open(ROUTES_LOCK_FILE, "w")
         try:
-            st = os.stat(ROUTES_FILE)
-            _routes_cache_mtime = (st.st_mtime_ns, st.st_size)
-        except Exception:
-            _routes_cache_mtime = None
+            fcntl.flock(lock_fp, fcntl.LOCK_EX)
+            tmp = ROUTES_FILE + f".tmp.{os.getpid()}"
+            with open(tmp, "w") as f:
+                json.dump(routes, f, indent=2)
+            os.replace(tmp, ROUTES_FILE)
+            _routes_cache = list(routes)
+            try:
+                st = os.stat(ROUTES_FILE)
+                _routes_cache_mtime = (st.st_mtime_ns, st.st_size)
+            except Exception:
+                _routes_cache_mtime = None
+        finally:
+            try:
+                fcntl.flock(lock_fp, fcntl.LOCK_UN)
+            except Exception:
+                pass
+            lock_fp.close()
+
+
+def _mutate_routes(mutator):
+    """Cross-process atomic read-modify-write for routes.json."""
+    global _routes_cache, _routes_cache_mtime
+    with _routes_lock:
+        lock_fp = open(ROUTES_LOCK_FILE, "w")
+        try:
+            fcntl.flock(lock_fp, fcntl.LOCK_EX)
+            if os.path.exists(ROUTES_FILE):
+                with open(ROUTES_FILE, "r") as f:
+                    routes = json.load(f)
+            else:
+                routes = []
+            result = mutator(routes)
+            tmp = ROUTES_FILE + f".tmp.{os.getpid()}"
+            with open(tmp, "w") as f:
+                json.dump(routes, f, indent=2)
+            os.replace(tmp, ROUTES_FILE)
+            _routes_cache = list(routes)
+            try:
+                st = os.stat(ROUTES_FILE)
+                _routes_cache_mtime = (st.st_mtime_ns, st.st_size)
+            except Exception:
+                _routes_cache_mtime = None
+            return routes, result
+        finally:
+            try:
+                fcntl.flock(lock_fp, fcntl.LOCK_UN)
+            except Exception:
+                pass
+            lock_fp.close()
 
 
 def get_route(route_id):
@@ -362,7 +490,8 @@ def get_system_stats():
     _last_net_time = now
 
     routes = load_routes()
-    active_count = sum(1 for rid, info in active_routes.items() if info.get("proc") and info["proc"].poll() is None)
+    active_snap = get_active_routes_snapshot()
+    active_count = sum(1 for info in active_snap.values() if info.get("running"))
     disk = psutil.disk_usage('/')
 
     return {
@@ -762,134 +891,220 @@ def build_ffmpeg_cmd(route, source_config):
     return cmd
 
 
-def stop_route_process(route_id):
+def _local_stop_route_process_unlocked(route_id):
     with active_routes_lock:
-        info = active_routes.get(route_id)
-        if not info:
-            return True
-        proc = info.get("proc")
-        if proc and proc.poll() is None:
+        info = active_routes.pop(route_id, None)
+        has_other_sls = any("12105" in str(v) for v in active_routes.values())
+    route_backoffs.pop(route_id, None)
+    if not info:
+        if not has_other_sls:
+            with sls_stats_lock:
+                sls_stats_data.clear()
+        return True
+
+    proc = info.get("proc")
+    if proc and proc.poll() is None:
+        try:
+            proc.terminate()
+            proc.wait(timeout=3)
+        except Exception:
             try:
-                proc.terminate()
-                proc.wait(timeout=3)
-            except Exception:
-                try:
-                    proc.kill()
-                except Exception:
-                    pass
-        log_fp = info.get("log_fp")
-        if log_fp:
-            try:
-                log_fp.close()
+                proc.kill()
             except Exception:
                 pass
-        del active_routes[route_id]
+    log_fp = info.get("log_fp")
+    if log_fp:
+        try:
+            log_fp.close()
+        except Exception:
+            pass
 
-    # Clear SLS telemetry buffer if no other SLS route is active
-    with active_routes_lock:
-        has_other_sls = any("12105" in str(v) for v in active_routes.values())
     if not has_other_sls:
         with sls_stats_lock:
             sls_stats_data.clear()
 
     r = get_route(route_id)
     name = r["name"] if r else route_id
-    log_event(route_id, name, "stopped", "Route process stopped")
+    _local_log_event(route_id, name, "stopped", "Route process stopped")
     return True
 
 
-def start_route_process(route, source_type="primary"):
+def _local_stop_route_process(route_id):
+    with _route_ops_lock:
+        return _local_stop_route_process_unlocked(route_id)
+
+
+def _local_start_route_process(route, source_type="primary", only_if_stopped=False, stop_delay=0.0):
     route_id = route["id"]
-    stop_route_process(route_id)
-    source_cfg = route["primary_source"] if source_type == "primary" else route.get("secondary_source", {})
-    actual_source = source_type
-    # If source is primary and offline, fallback to STANDBY_SLATE.
-    # Only check MediaMTX paths for local streams (local_stream type pulling from 127.0.0.1:8890).
-    # SRT listeners, remote callers, RTMP, UDP, and HLS sources are managed externally
-    # and are never registered in the local MediaMTX path list; forcing readiness check
-    # against those source types incorrectly forces every route to standby slate on startup.
-    if source_type == "primary":
-        p_src = route.get("primary_source", {})
-        p_type = p_src.get("type", "srt_caller")
-        p_addr = str(p_src.get("address", "")).strip()
-        p_port = int(p_src.get("port", 0))
-        is_local_mediamtx = (p_type == "local_stream") or (
-            p_type == "srt_caller" and p_addr in ("127.0.0.1", "localhost") and p_port == 8890
-        )
-        is_ready = not is_local_mediamtx  # non-local sources are always considered ready
-        if is_local_mediamtx:
-            p_sid = p_src.get("stream_id", "").strip()
-            p_clean = p_sid.replace("read:", "").replace("publish:", "").strip()
-            try:
-                r = requests.get(f"{MEDIAMTX_API}/v3/paths/list", timeout=1.5)
-                if r.status_code == 200:
-                    for it in r.json().get("items", []):
-                        if it.get("name") == p_clean and it.get("ready"):
-                            is_ready = True
-                            break
-            except Exception:
-                pass
+    with _route_ops_lock:
+        if only_if_stopped:
+            with active_routes_lock:
+                existing = active_routes.get(route_id)
+                if existing and existing.get("proc") and existing["proc"].poll() is None:
+                    return True, None
+            latest = get_route(route_id)
+            if not latest or not (latest.get("enabled", True) and latest.get("running", True)):
+                return False, "Route is stopped"
+            route = latest
 
-        if not is_ready:
-            # Fallback to local STANDBY_SLATE so TV Pool socket stays alive with idle graphics
-            source_cfg = {
-                "type": "srt_caller",
-                "address": "127.0.0.1",
-                "port": 8890,
-                "stream_id": "read:STANDBY_SLATE",
-                "latency": 200,
-                "enabled": True
+        _local_stop_route_process_unlocked(route_id)
+        if stop_delay and stop_delay > 0:
+            time.sleep(stop_delay)
+
+        source_cfg = route["primary_source"] if source_type == "primary" else route.get("secondary_source", {})
+        actual_source = source_type
+        # If source is primary and offline, fallback to STANDBY_SLATE.
+        # Only check MediaMTX paths for local streams (local_stream type pulling from 127.0.0.1:8890).
+        # SRT listeners, remote callers, RTMP, UDP, and HLS sources are managed externally
+        # and are never registered in the local MediaMTX path list; forcing readiness check
+        # against those source types incorrectly forces every route to standby slate on startup.
+        if source_type == "primary":
+            p_src = route.get("primary_source", {})
+            p_type = p_src.get("type", "srt_caller")
+            p_addr = str(p_src.get("address", "")).strip()
+            p_port = int(p_src.get("port") or 0)
+            is_local_mediamtx = (p_type == "local_stream") or (
+                p_type == "srt_caller" and p_addr in ("127.0.0.1", "localhost") and p_port == 8890
+            )
+            is_ready = not is_local_mediamtx  # non-local sources are always considered ready
+            if is_local_mediamtx:
+                p_sid = p_src.get("stream_id", "").strip()
+                p_clean = p_sid.replace("read:", "").replace("publish:", "").strip()
+                try:
+                    r = requests.get(f"{MEDIAMTX_API}/v3/paths/list", timeout=1.5)
+                    if r.status_code == 200:
+                        for it in r.json().get("items", []):
+                            if it.get("name") == p_clean and it.get("ready"):
+                                is_ready = True
+                                break
+                except Exception:
+                    pass
+
+            if not is_ready:
+                # Fallback to local STANDBY_SLATE so TV Pool socket stays alive with idle graphics
+                source_cfg = {
+                    "type": "srt_caller",
+                    "address": "127.0.0.1",
+                    "port": 8890,
+                    "stream_id": "read:STANDBY_SLATE",
+                    "latency": 200,
+                    "enabled": True
+                }
+                actual_source = "secondary"
+
+        cmd = build_ffmpeg_cmd(route, source_cfg)
+
+        log_file_path = os.path.join(LOGS_DIR, f"route_{route_id}.log")
+        log_fp = open(log_file_path, "a")
+        log_fp.write(f"\n--- Starting Route '{route['name']}' ({source_type} source) at {now_iso()} ---\n")
+        log_fp.write("CMD: " + " ".join(cmd) + "\n\n")
+        log_fp.flush()
+
+        try:
+            proc = subprocess.Popen(
+                cmd,
+                stdout=log_fp,
+                stderr=subprocess.STDOUT,
+                stdin=subprocess.DEVNULL,
+                start_new_session=True
+            )
+        except Exception as e:
+            log_fp.close()
+            _local_log_event(route_id, route["name"], "start_failed", f"Failed to spawn FFmpeg process: {e}", "error")
+            return False, str(e)
+
+        with active_routes_lock:
+            active_routes[route_id] = {
+                "proc": proc,
+                "started_at": time.time(),
+                "active_source": actual_source,
+                "route": route,
+                "log_file": log_file_path,
+                "log_fp": log_fp,
+                "status": "RUNNING",
+                "stats": {
+                    "receive_rate_mbps": 0.0,
+                    "rtt_ms": 0.0,
+                    "packet_loss_pct": 0.0,
+                    "packet_loss_count": 0,
+                    "dropped_packets": 0,
+                    "retransmitted_packets": 0,
+                    "link_capacity_mbps": 0.0,
+                    "total_bytes_mb": 0.0,
+                    "resolution": "Waiting for stream",
+                    "framerate": "--",
+                    "health": "Healthy"
+                }
             }
-            actual_source = "secondary"
 
-    cmd = build_ffmpeg_cmd(route, source_cfg)
+        _local_log_event(route_id, route["name"], "started", f"Route started with {source_type} source (PID {proc.pid})")
+        return True, None
 
-    log_file_path = os.path.join(LOGS_DIR, f"route_{route_id}.log")
-    log_fp = open(log_file_path, "a")
-    log_fp.write(f"\n--- Starting Route '{route['name']}' ({source_type} source) at {now_iso()} ---\n")
-    log_fp.write("CMD: " + " ".join(cmd) + "\n\n")
-    log_fp.flush()
 
-    try:
-        proc = subprocess.Popen(
-            cmd,
-            stdout=log_fp,
-            stderr=subprocess.STDOUT,
-            stdin=subprocess.DEVNULL,
-            start_new_session=True
-        )
-    except Exception as e:
-        log_fp.close()
-        log_event(route_id, route["name"], "start_failed", f"Failed to spawn FFmpeg process: {e}", "error")
-        return False, str(e)
-
+def _local_get_active_routes_snapshot():
+    snap = {}
     with active_routes_lock:
-        active_routes[route_id] = {
-            "proc": proc,
-            "started_at": time.time(),
-            "active_source": actual_source,
-            "route": route,
-            "log_file": log_file_path,
-            "log_fp": log_fp,
-            "status": "RUNNING",
-            "stats": {
-                "receive_rate_mbps": 0.0,
-                "rtt_ms": 0.0,
-                "packet_loss_pct": 0.0,
-                "packet_loss_count": 0,
-                "dropped_packets": 0,
-                "retransmitted_packets": 0,
-                "link_capacity_mbps": 0.0,
-                "total_bytes_mb": 0.0,
-                "resolution": "Waiting for stream",
-                "framerate": "--",
-                "health": "Healthy"
+        for rid, info in active_routes.items():
+            proc = info.get("proc")
+            is_running = bool(proc and proc.poll() is None)
+            snap[rid] = {
+                "running": is_running,
+                "status": info.get("status", "RUNNING") if is_running else "STOPPED",
+                "active_source": info.get("active_source", "primary"),
+                "started_at": info.get("started_at", 0),
+                "stats": dict(info.get("stats") or {}),
+                "route": info.get("route"),
             }
-        }
+    return snap
 
-    log_event(route_id, route["name"], "started", f"Route started with {source_type} source (PID {proc.pid})")
 
-    return True, None
+def stop_route_process(route_id):
+    if IS_SUPERVISOR_LEADER:
+        return _local_stop_route_process(route_id)
+    res = _rpc_call("stop_route", {"route_id": route_id})
+    return bool(res.get("ok", True))
+
+
+def start_route_process(route, source_type="primary", stop_delay=0.0):
+    if IS_SUPERVISOR_LEADER:
+        return _local_start_route_process(route, source_type=source_type, stop_delay=stop_delay)
+    res = _rpc_call("start_route", {"route": route, "source_type": source_type, "stop_delay": stop_delay})
+    return bool(res.get("ok")), res.get("error")
+
+
+def get_active_routes_snapshot():
+    if IS_SUPERVISOR_LEADER:
+        return _local_get_active_routes_snapshot()
+    try:
+        res = _rpc_call("get_active_routes_snapshot", timeout=5.0)
+        snap = res.get("snapshot")
+        if isinstance(snap, dict):
+            return snap
+    except Exception:
+        pass
+    return _local_get_active_routes_snapshot()
+
+
+def _local_update_sls_stats(items, ts=None):
+    global sls_stats_data, sls_stats_last_update
+    with sls_stats_lock:
+        sls_stats_data = list(items)
+        sls_stats_last_update = ts if ts is not None else time.time()
+
+
+def _local_get_sls_stats():
+    with sls_stats_lock:
+        return list(sls_stats_data), sls_stats_last_update
+
+
+def get_sls_stats_snapshot():
+    if IS_SUPERVISOR_LEADER:
+        return _local_get_sls_stats()
+    try:
+        res = _rpc_call("get_sls_stats", timeout=5.0)
+        return list(res.get("items") or []), float(res.get("last_update") or 0)
+    except Exception:
+        return _local_get_sls_stats()
 
 
 # =========================================================================
@@ -902,6 +1117,7 @@ _last_known_readers = {}
 def supervisor_thread():
     global _last_known_publishers, _last_known_readers
     last_flush = time.time()
+    time.sleep(1)
     while True:
         try:
             now = time.time()
@@ -928,23 +1144,24 @@ def supervisor_thread():
                 if state == "publish":
                     current_pubs[cid] = {"path": path_name, "remote": remote_addr}
                     if cid not in _last_known_publishers:
-                        log_event("srt_ingest", "SRT Inbound", "publisher_connected", f"SRT publisher connected on stream '{path_name}' from {remote_addr}", "info")
+                        _local_log_event("srt_ingest", "SRT Inbound", "publisher_connected", f"SRT publisher connected on stream '{path_name}' from {remote_addr}", "info")
                 elif state == "read":
                     current_rdrs[cid] = {"path": path_name, "remote": remote_addr}
                     if cid not in _last_known_readers:
-                        log_event("srt_egress", "SRT Listener", "reader_connected", f"SRT listener connected to stream '{path_name}' from {remote_addr}", "info")
+                        _local_log_event("srt_egress", "SRT Listener", "reader_connected", f"SRT listener connected to stream '{path_name}' from {remote_addr}", "info")
 
             for old_cid, old_info in list(_last_known_publishers.items()):
                 if old_cid not in current_pubs:
-                    log_event("srt_ingest", "SRT Inbound", "publisher_disconnected", f"SRT publisher disconnected from stream '{old_info['path']}' ({old_info['remote']})", "warning")
+                    _local_log_event("srt_ingest", "SRT Inbound", "publisher_disconnected", f"SRT publisher disconnected from stream '{old_info['path']}' ({old_info['remote']})", "warning")
 
             for old_cid, old_info in list(_last_known_readers.items()):
                 if old_cid not in current_rdrs:
-                    log_event("srt_egress", "SRT Listener", "reader_disconnected", f"SRT listener disconnected from stream '{old_info['path']}' ({old_info['remote']})", "info")
+                    _local_log_event("srt_egress", "SRT Listener", "reader_disconnected", f"SRT listener disconnected from stream '{old_info['path']}' ({old_info['remote']})", "info")
 
             _last_known_publishers = current_pubs
             _last_known_readers = current_rdrs
 
+            routes_to_autostart = []
             routes_to_start = []
             with active_routes_lock:
                 # Ensure all enabled & running routes are active in supervisor
@@ -953,17 +1170,16 @@ def supervisor_thread():
                     if r.get("enabled", True) and r.get("running", True) and rid not in active_routes:
                         bo = route_backoffs.setdefault(rid, {"failures": 0, "next_retry": 0, "last_code": None})
                         if now >= bo["next_retry"]:
-                            routes_to_start.append((r, r.get("active_source", "primary")))
+                            routes_to_autostart.append((r, r.get("active_source", "primary")))
 
-            for r, src_type in routes_to_start:
-                start_route_process(r, source_type=src_type)
-            routes_to_start.clear()
+            for r, src_type in routes_to_autostart:
+                _local_start_route_process(r, source_type=src_type, only_if_stopped=True)
 
             with active_routes_lock:
                 for rid, info in list(active_routes.items()):
                     proc = info.get("proc")
                     route = routes_map.get(rid)
-                    if not route:
+                    if not route or not route.get("running", True):
                         continue
 
                     # Check if process died
@@ -976,7 +1192,7 @@ def supervisor_thread():
 
                         bo = route_backoffs.setdefault(rid, {"failures": 0, "next_retry": 0, "last_code": None})
                         if bo["last_code"] != exit_code:
-                            log_event(rid, route["name"], "process_exited", f"Process stopped (exit code {exit_code})", "warning")
+                            _local_log_event(rid, route["name"], "process_exited", f"Process stopped (exit code {exit_code})", "warning")
                             bo["last_code"] = exit_code
 
                         bo["failures"] += 1
@@ -990,7 +1206,7 @@ def supervisor_thread():
                         has_sec = sec_cfg.get("enabled", False)
 
                         if has_sec and info.get("active_source") == "primary" and policy in ("auto_failover", "maintain_primary", "maintain_stability", "manual_switchback"):
-                            log_event(rid, route["name"], "failover", f"Switching to secondary source under policy '{policy}'", "warning")
+                            _local_log_event(rid, route["name"], "failover", f"Switching to secondary source under policy '{policy}'", "warning")
                             routes_to_start.append((route, "secondary"))
                             bo["failures"] = 0
                             bo["last_code"] = None
@@ -1005,7 +1221,7 @@ def supervisor_thread():
                             }
                             route_with_slate = dict(route)
                             route_with_slate["secondary_source"] = slate_sec
-                            log_event(rid, route["name"], "failover", "Primary offline, switching to STANDBY SLATE fallback", "info")
+                            _local_log_event(rid, route["name"], "failover", "Primary offline, switching to STANDBY SLATE fallback", "info")
                             routes_to_start.append((route_with_slate, "secondary"))
                             bo["failures"] = 0
                             bo["last_code"] = None
@@ -1053,7 +1269,7 @@ def supervisor_thread():
                         if p_sid_clean and p_sid_clean in paths_map and paths_map[p_sid_clean].get("ready"):
                             primary_ready = True
                         if primary_ready:
-                            log_event(rid, route["name"], "switchback", "Primary contribution source is online, switching back from STANDBY", "info")
+                            _local_log_event(rid, route["name"], "switchback", "Primary contribution source is online, switching back from STANDBY", "info")
                             routes_to_start.append((route, "primary"))
                             continue
 
@@ -1111,13 +1327,120 @@ def supervisor_thread():
 
                     info["stats"] = stats
 
-        except Exception as e:
+        except Exception:
             pass
 
         # Flush deferred start queue (failover, switchback, restart after crash)
         for r, src_type in routes_to_start:
-            start_route_process(r, source_type=src_type)
+            _local_start_route_process(r, source_type=src_type)
         time.sleep(2)
+
+
+def _dispatch_ipc_op(op, payload):
+    if op == "start_route":
+        ok, err = _local_start_route_process(
+            payload["route"],
+            source_type=payload.get("source_type", "primary"),
+            stop_delay=float(payload.get("stop_delay", 0.0)),
+        )
+        return {"ok": ok, "error": err}
+    if op == "stop_route":
+        ok = _local_stop_route_process(payload["route_id"])
+        return {"ok": ok}
+    if op == "get_active_routes_snapshot":
+        return {"ok": True, "snapshot": _local_get_active_routes_snapshot()}
+    if op == "get_sls_stats":
+        items, last_update = _local_get_sls_stats()
+        return {"ok": True, "items": items, "last_update": last_update}
+    if op == "update_sls_stats":
+        _local_update_sls_stats(payload.get("items") or [], ts=payload.get("ts"))
+        return {"ok": True}
+    if op == "log_event":
+        _local_log_event(
+            payload.get("route_id", "system"),
+            payload.get("route_name", "System"),
+            payload.get("event_type", "info"),
+            payload.get("message", ""),
+            level=payload.get("level", "info"),
+        )
+        return {"ok": True}
+    if op == "get_events":
+        return {"ok": True, "events": _local_get_events(limit=int(payload.get("limit", 100)))}
+    if op == "clear_events":
+        _local_clear_events()
+        return {"ok": True}
+    return {"ok": False, "error": f"Unknown IPC op: {op}"}
+
+
+def _handle_ipc_client(conn):
+    try:
+        conn.settimeout(15.0)
+        req = _sock_recv_msg(conn)
+        resp = _dispatch_ipc_op(req.get("op"), req.get("payload") or {})
+        _sock_send_msg(conn, resp)
+    except Exception as exc:
+        try:
+            _sock_send_msg(conn, {"ok": False, "error": str(exc)})
+        except Exception:
+            pass
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+def _ipc_server_loop():
+    try:
+        if os.path.exists(_SUPERVISOR_SOCK_PATH):
+            os.unlink(_SUPERVISOR_SOCK_PATH)
+    except Exception:
+        pass
+    srv = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+    try:
+        srv.bind(_SUPERVISOR_SOCK_PATH)
+        try:
+            os.chmod(_SUPERVISOR_SOCK_PATH, 0o600)
+        except Exception:
+            pass
+        srv.listen(32)
+        app.config["SUPERVISOR_IPC_SOCK"] = srv
+        while True:
+            conn, _ = srv.accept()
+            threading.Thread(target=_handle_ipc_client, args=(conn,), daemon=True).start()
+    except Exception as exc:
+        logger.error(f"Supervisor IPC server exited: {exc}")
+    finally:
+        try:
+            srv.close()
+        except Exception:
+            pass
+
+
+def _rpc_call(op, payload=None, timeout=15.0):
+    payload = payload or {}
+    last_err = None
+    for _ in range(12):
+        if IS_SUPERVISOR_LEADER:
+            return _dispatch_ipc_op(op, payload)
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        try:
+            sock.settimeout(timeout)
+            sock.connect(_SUPERVISOR_SOCK_PATH)
+            _sock_send_msg(sock, {"op": op, "payload": payload})
+            return _sock_recv_msg(sock)
+        except (FileNotFoundError, ConnectionRefusedError, BrokenPipeError, EOFError, OSError) as exc:
+            last_err = exc
+            ensure_supervisor_leader()
+            if IS_SUPERVISOR_LEADER:
+                return _dispatch_ipc_op(op, payload)
+            time.sleep(0.1)
+        finally:
+            try:
+                sock.close()
+            except Exception:
+                pass
+    raise RuntimeError(f"Supervisor IPC failed for '{op}': {last_err}")
 
 
 def try_acquire_supervisor_lock():
@@ -1131,26 +1454,24 @@ def try_acquire_supervisor_lock():
         return False
 
 
+def ensure_supervisor_leader():
+    global IS_SUPERVISOR_LEADER
+    with _leader_init_lock:
+        if IS_SUPERVISOR_LEADER:
+            return True
+        if try_acquire_supervisor_lock():
+            IS_SUPERVISOR_LEADER = True
+            ipc_srv = threading.Thread(target=_ipc_server_loop, daemon=True)
+            ipc_srv.start()
+            supervisor = threading.Thread(target=supervisor_thread, daemon=True)
+            supervisor.start()
+            logger.info(f"Supervisor leader started on worker PID {os.getpid()}")
+            return True
+        return False
+
+
 # Start background threads (single-leader election via file lock)
-if try_acquire_supervisor_lock():
-    supervisor = threading.Thread(target=supervisor_thread, daemon=True)
-    supervisor.start()
-    logger.info("Supervisor background thread started on primary worker")
-
-    # Auto-start enabled routes on service startup
-    def auto_start_enabled_routes():
-        time.sleep(3)
-        try:
-            routes = load_routes()
-            for r in routes:
-                if r.get("enabled") and r.get("running"):
-                    logger.info(f"Auto-resuming previously running route '{r.get('name')}' ({r['id']})")
-                    ok, err = start_route_process(r, source_type=r.get("active_source", "primary"))
-                    logger.info(f"Auto-resume result for '{r.get('name')}': ok={ok}, err={err}")
-        except Exception as e:
-            logger.error(f"Failed to auto-resume enabled routes: {e}")
-
-    threading.Thread(target=auto_start_enabled_routes, daemon=True).start()
+ensure_supervisor_leader()
 
 
 # =========================================================================
@@ -1313,22 +1634,21 @@ def serve_static(filename):
 @login_required
 def api_list_routes():
     routes = load_routes()
-    with active_routes_lock:
-        for r in routes:
-            rid = r["id"]
-            if rid in active_routes:
-                info = active_routes[rid]
-                proc = info.get("proc")
-                is_running = proc and proc.poll() is None
-                r["running"] = is_running
-                r["status"] = info.get("status", "RUNNING") if is_running else "STOPPED"
-                r["current_active_source"] = info.get("active_source", r.get("active_source", "primary"))
-                r["stats"] = info.get("stats", {})
-            else:
-                r["running"] = False
-                r["status"] = "STOPPED"
-                r["current_active_source"] = r.get("active_source", "primary")
-                r["stats"] = None
+    active_snap = get_active_routes_snapshot()
+    for r in routes:
+        rid = r["id"]
+        info = active_snap.get(rid)
+        if info:
+            is_running = bool(info.get("running"))
+            r["running"] = is_running
+            r["status"] = info.get("status", "RUNNING") if is_running else "STOPPED"
+            r["current_active_source"] = info.get("active_source", r.get("active_source", "primary"))
+            r["stats"] = info.get("stats", {})
+        else:
+            r["running"] = False
+            r["status"] = "STOPPED"
+            r["current_active_source"] = r.get("active_source", "primary")
+            r["stats"] = None
     return jsonify({"ok": True, "routes": routes})
 
 
@@ -1340,84 +1660,85 @@ def api_create_route():
     if not name:
         return jsonify({"ok": False, "error": "Route name is required"}), 400
 
-    routes = load_routes()
     rid = f"route_{str(uuid.uuid4())[:8]}"
 
-    # Primary source
-    ps = data.get("primary_source", {})
-    primary_source = {
-        "type": ps.get("type", "srt_listener"),
-        "url": ps.get("url", "").strip(),
-        "stream_id": ps.get("stream_id", f"feed_{rid[-4:]}"),
-        "address": ps.get("address", "0.0.0.0"),
-        "port": int(ps.get("port", 12100 + len(routes))),
-        "latency": int(ps.get("latency", 200)),
-        "passphrase": ps.get("passphrase", "").strip()
-    }
+    def _build_and_append(routes):
+        # Primary source
+        ps = data.get("primary_source", {})
+        primary_source = {
+            "type": ps.get("type", "srt_listener"),
+            "url": ps.get("url", "").strip(),
+            "stream_id": ps.get("stream_id", f"feed_{rid[-4:]}"),
+            "address": ps.get("address", "0.0.0.0"),
+            "port": int(ps.get("port", 12100 + len(routes))),
+            "latency": int(ps.get("latency", 200)),
+            "passphrase": ps.get("passphrase", "").strip()
+        }
 
-    # Secondary source for failover
-    ss = data.get("secondary_source", {})
-    secondary_source = {
-        "enabled": bool(ss.get("enabled", False)),
-        "type": ss.get("type", "srt_listener"),
-        "url": ss.get("url", "").strip(),
-        "stream_id": ss.get("stream_id", f"feed_{rid[-4:]}_sec"),
-        "address": ss.get("address", "0.0.0.0"),
-        "port": int(ss.get("port", 13100 + len(routes))),
-        "latency": int(ss.get("latency", 200)),
-        "passphrase": ss.get("passphrase", "").strip()
-    }
+        # Secondary source for failover
+        ss = data.get("secondary_source", {})
+        secondary_source = {
+            "enabled": bool(ss.get("enabled", False)),
+            "type": ss.get("type", "srt_listener"),
+            "url": ss.get("url", "").strip(),
+            "stream_id": ss.get("stream_id", f"feed_{rid[-4:]}_sec"),
+            "address": ss.get("address", "0.0.0.0"),
+            "port": int(ss.get("port", 13100 + len(routes))),
+            "latency": int(ss.get("latency", 200)),
+            "passphrase": ss.get("passphrase", "").strip()
+        }
 
-    # Destinations (Fan-out)
-    destinations = []
-    for d in data.get("destinations", []):
-        dest_type = d.get("type", "srt_caller")
-        destinations.append({
-            "id": d.get("id", f"dest_{uuid.uuid4().hex[:8]}"),
-            "label": d.get("label", "").strip(),
-            "type": dest_type,
-            "url": d.get("url", "").strip(),
-            "address": d.get("address", "").strip(),
-            "port": int(d.get("port", 12105 if dest_type == "srt_listener" else 9000)) if d.get("port") else (12105 if dest_type == "srt_listener" else 9000),
-            "stream_id": d.get("stream_id", "").strip(),
-            "latency": int(d.get("latency", 200)) if d.get("latency") else 200,
-            "passphrase": d.get("passphrase", "").strip(),
-            "rtmp_url": d.get("rtmp_url", "").strip(),
-            "stream_key": d.get("stream_key", "").strip(),
-            "mode": d.get("mode", "copy"),
-            "video_mode": d.get("video_mode", d.get("mode", "copy")),
-            "video_bitrate": int(d.get("video_bitrate", 4500)),
-            "max_bitrate": int(d.get("max_bitrate", 5000)),
-            "buffer_size": int(d.get("buffer_size", 9000)),
-            "audio_mode": d.get("audio_mode", d.get("audio_codec", "copy")),
-            "audio_codec": d.get("audio_codec", "copy"),
-            "audio_bitrate": int(d.get("audio_bitrate", 192)),
-            "audio_channel_map": d.get("audio_channel_map", "all"),
-            "encoder_preset": d.get("encoder_preset", "veryfast"),
-            "audio_track": int(d.get("audio_track", 0))
-        })
+        # Destinations (Fan-out)
+        destinations = []
+        for d in data.get("destinations", []):
+            dest_type = d.get("type", "srt_caller")
+            destinations.append({
+                "id": d.get("id", f"dest_{uuid.uuid4().hex[:8]}"),
+                "label": d.get("label", "").strip(),
+                "type": dest_type,
+                "url": d.get("url", "").strip(),
+                "address": d.get("address", "").strip(),
+                "port": int(d.get("port", 12105 if dest_type == "srt_listener" else 9000)) if d.get("port") else (12105 if dest_type == "srt_listener" else 9000),
+                "stream_id": d.get("stream_id", "").strip(),
+                "latency": int(d.get("latency", 200)) if d.get("latency") else 200,
+                "passphrase": d.get("passphrase", "").strip(),
+                "rtmp_url": d.get("rtmp_url", "").strip(),
+                "stream_key": d.get("stream_key", "").strip(),
+                "mode": d.get("mode", "copy"),
+                "video_mode": d.get("video_mode", d.get("mode", "copy")),
+                "video_bitrate": int(d.get("video_bitrate", 4500)),
+                "max_bitrate": int(d.get("max_bitrate", 5000)),
+                "buffer_size": int(d.get("buffer_size", 9000)),
+                "audio_mode": d.get("audio_mode", d.get("audio_codec", "copy")),
+                "audio_codec": d.get("audio_codec", "copy"),
+                "audio_bitrate": int(d.get("audio_bitrate", 192)),
+                "audio_channel_map": d.get("audio_channel_map", "all"),
+                "encoder_preset": d.get("encoder_preset", "veryfast"),
+                "audio_track": int(d.get("audio_track", 0))
+            })
 
-    new_route = {
-        "id": rid,
-        "name": name,
-        "enabled": True,
-        "failover_policy": data.get("failover_policy", "auto_failover"),
-        "active_source": "primary",
-        "primary_source": primary_source,
-        "secondary_source": secondary_source,
-        "destinations": destinations,
-        "created_at": now_iso(),
-        "updated_at": now_iso()
-    }
+        created = {
+            "id": rid,
+            "name": name,
+            "enabled": True,
+            "failover_policy": data.get("failover_policy", "auto_failover"),
+            "active_source": "primary",
+            "primary_source": primary_source,
+            "secondary_source": secondary_source,
+            "destinations": destinations,
+            "created_at": now_iso(),
+            "updated_at": now_iso(),
+            "running": True,
+            "status": "RUNNING"
+        }
+        routes.append(created)
+        return created
 
-    new_route["running"] = True
-    new_route["status"] = "RUNNING"
-    routes.append(new_route)
-    save_routes(routes)
+    _, new_route = _mutate_routes(_build_and_append)
 
     # Start if enabled
     start_route_process(new_route, source_type="primary")
-    log_event(rid, name, "created", f"New route created with {len(destinations)} destinations")
+    log_event(rid, name, "created", f"New route created with {len(new_route['destinations'])} destinations")
 
     return jsonify({"ok": True, "route": new_route})
 
@@ -1429,16 +1750,16 @@ def api_get_route(route_id):
     if not r:
         return jsonify({"ok": False, "error": "Route not found"}), 404
 
-    with active_routes_lock:
-        if route_id in active_routes:
-            info = active_routes[route_id]
-            r["running"] = (info.get("proc") and info["proc"].poll() is None)
-            r["current_active_source"] = info.get("active_source", "primary")
-            r["stats"] = info.get("stats", {})
-        else:
-            r["running"] = False
-            r["current_active_source"] = r.get("active_source", "primary")
-            r["stats"] = None
+    active_snap = get_active_routes_snapshot()
+    info = active_snap.get(route_id)
+    if info:
+        r["running"] = bool(info.get("running"))
+        r["current_active_source"] = info.get("active_source", "primary")
+        r["stats"] = info.get("stats", {})
+    else:
+        r["running"] = False
+        r["current_active_source"] = r.get("active_source", "primary")
+        r["stats"] = None
 
     return jsonify({"ok": True, "route": r})
 
@@ -1446,33 +1767,34 @@ def api_get_route(route_id):
 @app.route("/api/routes/<route_id>", methods=["PUT"])
 @login_required
 def api_update_route(route_id):
-    routes = load_routes()
-    idx = next((i for i, r in enumerate(routes) if r["id"] == route_id), None)
-    if idx is None:
+    data = request.json or {}
+
+    def _update(routes):
+        idx = next((i for i, item in enumerate(routes) if item["id"] == route_id), None)
+        if idx is None:
+            return None
+        route = routes[idx]
+        if "name" in data:
+            route["name"] = data["name"].strip() or route["name"]
+        if "primary_source" in data:
+            route["primary_source"].update(data["primary_source"])
+        if "secondary_source" in data:
+            route["secondary_source"].update(data["secondary_source"])
+        if "failover_policy" in data:
+            route["failover_policy"] = data["failover_policy"]
+        if "destinations" in data:
+            route["destinations"] = data["destinations"]
+        route["updated_at"] = now_iso()
+        route["running"] = True
+        route["status"] = "RUNNING"
+        routes[idx] = route
+        return dict(route)
+
+    _, r = _mutate_routes(_update)
+    if r is None:
         return jsonify({"ok": False, "error": "Route not found"}), 404
 
-    data = request.json or {}
-    r = routes[idx]
-
-    if "name" in data:
-        r["name"] = data["name"].strip() or r["name"]
-    if "primary_source" in data:
-        r["primary_source"].update(data["primary_source"])
-    if "secondary_source" in data:
-        r["secondary_source"].update(data["secondary_source"])
-    if "failover_policy" in data:
-        r["failover_policy"] = data["failover_policy"]
-    if "destinations" in data:
-        r["destinations"] = data["destinations"]
-    r["updated_at"] = now_iso()
-    r["running"] = True
-    r["status"] = "RUNNING"
-
-    routes[idx] = r
-    save_routes(routes)
-
     # Immediately restart/start process with new parameters
-    stop_route_process(route_id)
     start_route_process(r, source_type=r.get("active_source", "primary"))
 
     log_event(route_id, r["name"], "updated", "Route configuration updated and started")
@@ -1482,101 +1804,101 @@ def api_update_route(route_id):
 @app.route("/api/routes/<route_id>", methods=["DELETE"])
 @login_required
 def api_delete_route(route_id):
-    routes = load_routes()
-    r = next((item for item in routes if item["id"] == route_id), None)
+    def _delete(routes):
+        target = next((item for item in routes if item["id"] == route_id), None)
+        if not target:
+            return None
+        routes[:] = [item for item in routes if item["id"] != route_id]
+        return dict(target)
+
+    _, r = _mutate_routes(_delete)
     if not r:
         return jsonify({"ok": False, "error": "Route not found"}), 404
 
     stop_route_process(route_id)
-    routes = [item for item in routes if item["id"] != route_id]
-    save_routes(routes)
-
     log_event(route_id, r["name"], "deleted", "Route deleted")
     return jsonify({"ok": True, "message": "Route deleted"})
+
+
+def _set_route_running_state(route_id, running):
+    def _setter(routes):
+        for item in routes:
+            if item["id"] == route_id:
+                item["running"] = running
+                item["status"] = "RUNNING" if running else "STOPPED"
+                return dict(item)
+        return None
+    _, target = _mutate_routes(_setter)
+    return target
 
 
 @app.route("/api/routes/<route_id>/start", methods=["POST"])
 @login_required
 def api_start_route(route_id):
-    r = get_route(route_id)
+    r = _set_route_running_state(route_id, True)
     if not r:
         return jsonify({"ok": False, "error": "Route not found"}), 404
 
-    stop_route_process(route_id)
     ok, err = start_route_process(r, source_type=r.get("active_source", "primary"))
     if not ok:
+        _set_route_running_state(route_id, False)
         return jsonify({"ok": False, "error": err}), 500
 
-    all_routes = load_routes()
-    for item in all_routes:
-        if item["id"] == route_id:
-            item["running"] = True
-            item["status"] = "RUNNING"
-            break
-    save_routes(all_routes)
     return jsonify({"ok": True, "message": "Route started"})
 
 
 @app.route("/api/routes/<route_id>/stop", methods=["POST"])
 @login_required
 def api_stop_route(route_id):
+    _set_route_running_state(route_id, False)
     stop_route_process(route_id)
-    all_routes = load_routes()
-    for item in all_routes:
-        if item["id"] == route_id:
-            item["running"] = False
-            item["status"] = "STOPPED"
-            break
-    save_routes(all_routes)
     return jsonify({"ok": True, "message": "Route stopped"})
 
 
 @app.route("/api/routes/<route_id>/restart", methods=["POST"])
 @login_required
 def api_restart_route(route_id):
-    r = get_route(route_id)
+    r = _set_route_running_state(route_id, True)
     if not r:
         return jsonify({"ok": False, "error": "Route not found"}), 404
-    stop_route_process(route_id)
-    time.sleep(0.5)
-    ok, err = start_route_process(r, source_type=r.get("active_source", "primary"))
+
+    ok, err = start_route_process(r, source_type=r.get("active_source", "primary"), stop_delay=0.5)
     if not ok:
+        _set_route_running_state(route_id, False)
         return jsonify({"ok": False, "error": err}), 500
 
-    all_routes = load_routes()
-    for item in all_routes:
-        if item["id"] == route_id:
-            item["running"] = True
-            item["status"] = "RUNNING"
-            break
-    save_routes(all_routes)
     return jsonify({"ok": True, "message": "Route restarted"})
 
 
 @app.route("/api/routes/<route_id>/clone", methods=["POST"])
 @login_required
 def api_clone_route(route_id):
-    r = get_route(route_id)
-    if not r:
+    def _clone(routes):
+        r = next((item for item in routes if item["id"] == route_id), None)
+        if not r:
+            return None, None
+        new_rid = f"route_{str(uuid.uuid4())[:8]}"
+        cloned = json.loads(json.dumps(r))
+        cloned["id"] = new_rid
+        cloned["name"] = f"{r['name']} (Copy)"
+        cloned["enabled"] = False
+        cloned["running"] = False
+        cloned["status"] = "STOPPED"
+        cloned["created_at"] = now_iso()
+        cloned["updated_at"] = now_iso()
+
+        # Adjust ports if listener
+        if cloned["primary_source"].get("type") == "srt_listener":
+            cloned["primary_source"]["port"] = int(cloned["primary_source"]["port"]) + 10
+
+        routes.append(cloned)
+        return r["name"], cloned
+
+    _, (src_name, cloned) = _mutate_routes(_clone)
+    if not cloned:
         return jsonify({"ok": False, "error": "Route not found"}), 404
 
-    routes = load_routes()
-    new_rid = f"route_{str(uuid.uuid4())[:8]}"
-    cloned = json.loads(json.dumps(r))
-    cloned["id"] = new_rid
-    cloned["name"] = f"{r['name']} (Copy)"
-    cloned["enabled"] = False
-    cloned["created_at"] = now_iso()
-    cloned["updated_at"] = now_iso()
-
-    # Adjust ports if listener
-    if cloned["primary_source"].get("type") == "srt_listener":
-        cloned["primary_source"]["port"] = int(cloned["primary_source"]["port"]) + 10
-
-    routes.append(cloned)
-    save_routes(routes)
-
-    log_event(new_rid, cloned["name"], "cloned", f"Cloned from '{r['name']}'")
+    log_event(cloned["id"], cloned["name"], "cloned", f"Cloned from '{src_name}'")
     return jsonify({"ok": True, "route": cloned})
 
 
@@ -1600,19 +1922,20 @@ def api_switch_source(route_id):
     if target_source not in ("primary", "secondary"):
         return jsonify({"ok": False, "error": "Source must be 'primary' or 'secondary'"}), 400
 
-    r = get_route(route_id)
+    def _switch(routes):
+        for item in routes:
+            if item["id"] == route_id:
+                item["active_source"] = target_source
+                item["running"] = True
+                item["status"] = "RUNNING"
+                item["updated_at"] = now_iso()
+                return dict(item)
+        return None
+
+    _, r = _mutate_routes(_switch)
     if not r:
         return jsonify({"ok": False, "error": "Route not found"}), 404
 
-    routes = load_routes()
-    for item in routes:
-        if item["id"] == route_id:
-            item["active_source"] = target_source
-            item["updated_at"] = now_iso()
-            break
-    save_routes(routes)
-
-    stop_route_process(route_id)
     ok, err = start_route_process(r, source_type=target_source)
     if not ok:
         return jsonify({"ok": False, "error": err}), 500
@@ -1628,25 +1951,25 @@ def api_route_telemetry(route_id):
     if not r:
         return jsonify({"ok": False, "error": "Route not found"}), 404
 
-    with active_routes_lock:
-        info = active_routes.get(route_id)
-        if not info:
-            return jsonify({
-                "ok": True,
-                "running": False,
-                "active_source": r.get("active_source", "primary"),
-                "metrics": None
-            })
-
-        stats = info.get("stats", {})
+    active_snap = get_active_routes_snapshot()
+    info = active_snap.get(route_id)
+    if not info or not info.get("running"):
         return jsonify({
             "ok": True,
-            "running": True,
-            "active_source": info.get("active_source", "primary"),
-            "uptime_seconds": int(time.time() - info.get("started_at", time.time())),
-            "metrics": stats,
-            "destinations": r.get("destinations", [])
+            "running": False,
+            "active_source": r.get("active_source", "primary"),
+            "metrics": None
         })
+
+    stats = info.get("stats", {})
+    return jsonify({
+        "ok": True,
+        "running": True,
+        "active_source": info.get("active_source", "primary"),
+        "uptime_seconds": max(0, int(time.time() - info.get("started_at", time.time()))),
+        "metrics": stats,
+        "destinations": r.get("destinations", [])
+    })
 
 
 @app.route("/hls/<path:subpath>", methods=["GET"])
@@ -1983,32 +2306,25 @@ def api_get_logs():
 @login_required
 def api_events():
     limit = int(request.args.get("limit", 100))
-    with events_lock:
-        if _events_cache is not None:
-            return jsonify({"ok": True, "events": list(_events_cache[:limit])})
-        if os.path.exists(EVENTS_FILE):
-            try:
-                with open(EVENTS_FILE, "r") as f:
-                    data = json.load(f)
-                    return jsonify({"ok": True, "events": data[:limit]})
-            except Exception:
-                pass
-    return jsonify({"ok": True, "events": []})
+    if IS_SUPERVISOR_LEADER:
+        return jsonify({"ok": True, "events": _local_get_events(limit)})
+    try:
+        res = _rpc_call("get_events", {"limit": limit}, timeout=5.0)
+        return jsonify({"ok": True, "events": res.get("events", [])})
+    except Exception:
+        return jsonify({"ok": True, "events": _local_get_events(limit)})
 
 
 @app.route("/api/events", methods=["DELETE"])
 @login_required
 def api_clear_events():
-    global _events_cache, _events_dirty
-    with events_lock:
-        _events_cache = []
-        _events_dirty = True
+    if IS_SUPERVISOR_LEADER:
+        _local_clear_events()
+    else:
         try:
-            with open(EVENTS_FILE, "w") as f:
-                json.dump([], f)
-            _events_dirty = False
+            _rpc_call("clear_events", {}, timeout=5.0)
         except Exception:
-            pass
+            _local_clear_events()
     return jsonify({"ok": True, "message": "All events cleared successfully"})
 
 
@@ -2165,7 +2481,6 @@ sls_stats_last_update = 0
 
 @app.route("/api/sls/stat", methods=["POST"])
 def api_sls_stat():
-    global sls_stats_data, sls_stats_last_update
     raw = request.get_data(as_text=True) or ""
     items = []
     if raw.strip():
@@ -2182,9 +2497,14 @@ def api_sls_stat():
                     items.append(json.loads(m))
                 except Exception:
                     pass
-    with sls_stats_lock:
-        sls_stats_data = items
-        sls_stats_last_update = time.time()
+    now_ts = time.time()
+    if IS_SUPERVISOR_LEADER:
+        _local_update_sls_stats(items, ts=now_ts)
+    else:
+        try:
+            _rpc_call("update_sls_stats", {"items": items, "ts": now_ts}, timeout=5.0)
+        except Exception:
+            _local_update_sls_stats(items, ts=now_ts)
     return "ok\n", 200
 
 
@@ -2471,62 +2791,62 @@ def api_srt_inbound():
     # Merge SLS Connected Players into readers list ONLY when there is an active route feeding SLS
     # or if SLS actually has active players streaming data
     active_sls_route_running = False
-    with active_routes_lock:
-        for rid, rinfo in active_routes.items():
-            if rinfo.get("proc") and rinfo["proc"].poll() is None:
-                rdata = rinfo.get("route") or get_route(rid) or {}
-                for dst in rdata.get("destinations", []):
-                    dst_url = str(dst.get("url", ""))
-                    dst_type = str(dst.get("type", ""))
-                    if dst_type == "srt_listener" and str(dst.get("port", "")) == "12105":
-                        active_sls_route_running = True
-                        break
-                    if "12105" in dst_url:
-                        active_sls_route_running = True
-                        break
-            if active_sls_route_running:
-                break
+    active_snap = get_active_routes_snapshot()
+    for rid, rinfo in active_snap.items():
+        if rinfo.get("running"):
+            rdata = rinfo.get("route") or get_route(rid) or {}
+            for dst in rdata.get("destinations", []):
+                dst_url = str(dst.get("url", ""))
+                dst_type = str(dst.get("type", ""))
+                if dst_type == "srt_listener" and str(dst.get("port", "")) == "12105":
+                    active_sls_route_running = True
+                    break
+                if "12105" in dst_url:
+                    active_sls_route_running = True
+                    break
+        if active_sls_route_running:
+            break
 
     now_ts = time.time()
-    with sls_stats_lock:
-        if active_sls_route_running and (now_ts - sls_stats_last_update) <= 15:
-            for item in sls_stats_data:
-                role = str(item.get("role", "")).lower()
-                if "player" in role:
-                    r_ip = item.get("remote_ip", "0.0.0.0")
-                    r_port = item.get("remote_port", 0)
-                    r_listen = item.get("port", "12105")
-                    try:
-                        kbps = float(item.get("kbitrate", 0))
-                    except Exception:
-                        kbps = 0.0
-                    mbps = round(kbps / 1000.0, 2)
-                    total_tx_rate += mbps
-                    readers.append({
-                        "id": f"sls_{r_ip}_{r_port}",
-                        "stream_id": f"HUB_SLS:{r_listen}",
-                        "remote_addr": f"{r_ip}:{r_port}",
-                        "state": "read",
-                        "mbps_rate": mbps,
-                        "mbps_rx": 0.0,
-                        "mbps_tx": mbps,
-                        "rtt_ms": 0.0,
-                        "loss_pct": 0.0,
-                        "dropped_packets": 0,
-                        "retransmitted_packets": 0,
-                        "packet_loss_count": 0,
-                        "buffer_delay_ms": 200,
-                        "buffer_current_ms": 200,
-                        "bytes_mb": 0.0,
-                        "bytes_received_mb": 0.0,
-                        "link_capacity_mbps": 0.0,
-                        "duration_seconds": 0,
-                        "health": "Healthy",
-                        "tracks": ["H264", "MPEG-4 Audio"],
-                        "routed": True,
-                        "route_id": "sls_hub",
-                        "route_name": f"SLS TV Pool (Port {r_listen})"
-                    })
+    sls_items, sls_last_ts = get_sls_stats_snapshot()
+    if active_sls_route_running and (now_ts - sls_last_ts) <= 15:
+        for item in sls_items:
+            role = str(item.get("role", "")).lower()
+            if "player" in role:
+                r_ip = item.get("remote_ip", "0.0.0.0")
+                r_port = item.get("remote_port", 0)
+                r_listen = item.get("port", "12105")
+                try:
+                    kbps = float(item.get("kbitrate", 0))
+                except Exception:
+                    kbps = 0.0
+                mbps = round(kbps / 1000.0, 2)
+                total_tx_rate += mbps
+                readers.append({
+                    "id": f"sls_{r_ip}_{r_port}",
+                    "stream_id": f"HUB_SLS:{r_listen}",
+                    "remote_addr": f"{r_ip}:{r_port}",
+                    "state": "read",
+                    "mbps_rate": mbps,
+                    "mbps_rx": 0.0,
+                    "mbps_tx": mbps,
+                    "rtt_ms": 0.0,
+                    "loss_pct": 0.0,
+                    "dropped_packets": 0,
+                    "retransmitted_packets": 0,
+                    "packet_loss_count": 0,
+                    "buffer_delay_ms": 200,
+                    "buffer_current_ms": 200,
+                    "bytes_mb": 0.0,
+                    "bytes_received_mb": 0.0,
+                    "link_capacity_mbps": 0.0,
+                    "duration_seconds": 0,
+                    "health": "Healthy",
+                    "tracks": ["H264", "MPEG-4 Audio"],
+                    "routed": True,
+                    "route_id": "sls_hub",
+                    "route_name": f"SLS TV Pool (Port {r_listen})"
+                })
 
     port_info = {"port": 8890}
     try:
@@ -2563,6 +2883,19 @@ def cleanup_all():
                     proc.terminate()
                 except Exception:
                     pass
+    if IS_SUPERVISOR_LEADER:
+        flush_events_to_disk()
+        try:
+            sock = app.config.get("SUPERVISOR_IPC_SOCK")
+            if sock:
+                sock.close()
+        except Exception:
+            pass
+        try:
+            if os.path.exists(_SUPERVISOR_SOCK_PATH):
+                os.unlink(_SUPERVISOR_SOCK_PATH)
+        except Exception:
+            pass
 
 
 if __name__ == "__main__":

@@ -13,8 +13,11 @@ class DashboardSmokeTest(unittest.TestCase):
         os.environ.setdefault("DASHBOARD_USER", "test-admin")
         os.environ.setdefault("DASHBOARD_PASS", "test-password")
         import app as app_module
-        # Point the module's AUTH_CONFIG_FILE at the temp path
+        # Point mutable state files to the temp dir so tests never touch repo/production files
         app_module.AUTH_CONFIG_FILE = os.path.join(cls._tmp_dir, "auth_config.json")
+        app_module.ROUTES_FILE = os.path.join(cls._tmp_dir, "routes.json")
+        app_module.ROUTES_LOCK_FILE = app_module.ROUTES_FILE + ".lock"
+        app_module.EVENTS_FILE = os.path.join(cls._tmp_dir, "events.json")
         cls.app = app_module.app
         cls.client = app_module.app.test_client()
 
@@ -112,6 +115,76 @@ class DashboardSmokeTest(unittest.TestCase):
         # dashboard template compiles and renders after login
         dash = self.client.get("/")
         self.assertEqual(dash.status_code, 200)
+
+    def test_multi_worker_ipc_coordination(self):
+        import subprocess
+        import sys
+        import time
+        import app as app_module
+
+        self.assertTrue(app_module.IS_SUPERVISOR_LEADER)
+
+        # Spawn a dummy long-lived child process tracked by the leader in active_routes
+        dummy_proc = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(15)"])
+        route_snapshot = {
+            "id": "route_ipc_test",
+            "name": "IPC Test Route",
+            "destinations": [{"type": "srt_listener", "port": 12105}],
+        }
+        with app_module.active_routes_lock:
+            app_module.active_routes["route_ipc_test"] = {
+                "proc": dummy_proc,
+                "started_at": time.time(),
+                "active_source": "primary",
+                "route": route_snapshot,
+                "status": "RUNNING",
+                "stats": {"health": "Healthy"},
+            }
+
+        try:
+            # Launch a second worker process that shares the same BASE_DIR & supervisor.lock
+            worker_code = """
+import json, time
+import app as worker_app
+assert worker_app.IS_SUPERVISOR_LEADER is False, "Expected non-leader worker"
+snap = worker_app.get_active_routes_snapshot()
+assert "route_ipc_test" in snap and snap["route_ipc_test"]["running"] is True
+assert snap["route_ipc_test"]["route"]["id"] == "route_ipc_test"
+with worker_app.app.test_client() as wc:
+    resp = wc.post("/api/sls/stat", data=json.dumps({
+        "role": "player", "remote_ip": "10.0.0.2", "remote_port": 51234, "port": "12105", "kbitrate": 3500
+    }))
+    assert resp.status_code == 200
+sls_before, _ = worker_app.get_sls_stats_snapshot()
+assert any(it.get("remote_ip") == "10.0.0.2" for it in sls_before)
+worker_app.log_event("route_ipc_test", "IPC Test Route", "ipc_worker", "logged from secondary worker")
+assert worker_app.stop_route_process("route_ipc_test") is True
+snap_after = worker_app.get_active_routes_snapshot()
+assert "route_ipc_test" not in snap_after
+"""
+            res = subprocess.run(
+                [sys.executable, "-c", worker_code],
+                cwd=app_module.BASE_DIR,
+                capture_output=True,
+                text=True,
+                timeout=15,
+            )
+            self.assertEqual(res.returncode, 0, msg=f"stderr:\n{res.stderr}\nstdout:\n{res.stdout}")
+
+            # Verify leader cleared SLS stats on last SLS route stop, logged event, and stopped process
+            sls_items, _ = app_module.get_sls_stats_snapshot()
+            self.assertEqual(sls_items, [])
+            events = app_module._local_get_events(limit=20)
+            self.assertTrue(any(ev.get("type") == "ipc_worker" for ev in events))
+            self.assertNotIn("route_ipc_test", app_module.get_active_routes_snapshot())
+            self.assertIsNotNone(dummy_proc.poll())
+        finally:
+            if dummy_proc.poll() is None:
+                dummy_proc.terminate()
+                dummy_proc.wait(timeout=3)
+            with app_module.active_routes_lock:
+                app_module.active_routes.pop("route_ipc_test", None)
+            app_module._local_update_sls_stats([], ts=0)
 
 
 if __name__ == "__main__":
