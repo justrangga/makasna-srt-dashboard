@@ -172,6 +172,7 @@ button[type="submit"]:active {
 </svg>
 </div>
 <div class="auth-tabs"><button type="button" id="loginTab" class="auth-tab active" onclick="setAuthMode(&quot;login&quot;)">LOGIN</button><button type="button" id="registerTab" class="auth-tab" onclick="setAuthMode(&quot;register&quot;)">REGISTER / SIGNUP</button></div>
+  <section id="loginPanel">
   <div class="eyebrow">Enterprise Live Video Transport</div>
   <h1>Makasna Gateway</h1>
   <p class="sub">Sign in to manage routes, fan-out, and telemetry</p>
@@ -193,8 +194,9 @@ button[type="submit"]:active {
     </div>
     <button type="submit">Sign In</button>
   </form>
+  </section>
 <section id="registerPanel" hidden><div class="eyebrow">CREATE ACCOUNT</div><h1>Create account</h1><p class="sub">Register to access the MAKASNA gateway.</p><form id="registerForm" class="fields"><label>Username<input name="username" type="text" required autocomplete="username" placeholder="Choose username"></label><label>Email<input name="email" type="email" required autocomplete="email" placeholder="name@example.com"></label><label>Password<input name="password" type="password" required minlength="8" autocomplete="new-password" placeholder="Minimum 8 characters"></label><button type="submit">Create Account</button></form><p class="register-note">Registration interface prepared. Backend registration is not connected yet.</p></section>
 </main>
-<style>.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 22px}.auth-tab{border:1px solid #333;background:#101010;color:#999;border-radius:7px;padding:10px 8px;font:600 10px Poppins,sans-serif;letter-spacing:.08em;cursor:pointer}.auth-tab.active{background:#f2f2f2;color:#080808;border-color:#f2f2f2}.register-note{font-size:11px;color:#888;margin-top:14px}[hidden]{display:none!important}button[type=submit]{background:#f2f2f2!important;color:#080808!important;box-shadow:none!important}</style><script>function setAuthMode(mode){var login=mode===&quot;login&quot;;document.getElementById(&quot;registerPanel&quot;).hidden=login;document.getElementById(&quot;loginTab&quot;).classList.toggle(&quot;active&quot;,login);document.getElementById(&quot;registerTab&quot;).classList.toggle(&quot;active&quot;,!login);document.querySelector(&quot;main.card .fields&quot;).closest(&quot;form&quot;).parentElement.hidden=!login;}document.getElementById(&quot;registerForm&quot;).addEventListener(&quot;submit&quot;,function(e){e.preventDefault();alert(&quot;Registration UI is ready. The Flask registration endpoint has not been connected yet.&quot;);});</script>
+<style>.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 22px}.auth-tab{border:1px solid #333;background:#101010;color:#999;border-radius:7px;padding:10px 8px;font:600 10px Poppins,sans-serif;letter-spacing:.08em;cursor:pointer}.auth-tab.active{background:#f2f2f2;color:#080808;border-color:#f2f2f2}.register-note{font-size:11px;color:#888;margin-top:14px}[hidden]{display:none!important}button[type=submit]{background:#f2f2f2!important;color:#080808!important;box-shadow:none!important}</style><script>function setAuthMode(mode){var login=mode===&quot;login&quot;;document.getElementById(&quot;registerPanel&quot;).hidden=login;document.getElementById(&quot;loginTab&quot;).classList.toggle(&quot;active&quot;,login);document.getElementById(&quot;registerTab&quot;).classList.toggle(&quot;active&quot;,!login);document.getElementById(&quot;loginPanel&quot;).hidden=!login;}document.getElementById(&quot;registerForm&quot;).addEventListener(&quot;submit&quot;,function(e){e.preventDefault();alert(&quot;Registration UI is ready. The Flask registration endpoint has not been connected yet.&quot;);});</script>
 </body>
 </html>
