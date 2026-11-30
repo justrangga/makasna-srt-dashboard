@@ -109,6 +109,9 @@ class DashboardSmokeTest(unittest.TestCase):
         self.assertEqual(login.status_code, 302)
         # wizard no longer reachable
         self.assertEqual(self.client.get("/setup").status_code, 302)
+        # dashboard template compiles and renders after login
+        dash = self.client.get("/")
+        self.assertEqual(dash.status_code, 200)
 
 
 if __name__ == "__main__":
