@@ -3754,6 +3754,7 @@ function openWebRTCViewer() {
 
 // Add / Edit Route Form
 let destinationCount = 0;
+window.resetDestinationsForQuickAdd = function(){ const c=document.getElementById('destinations-container'); if(c)c.innerHTML=''; destinationCount=0; };
 
 function generateRtmpKey(prefix) {
   const chars = '0123456789abcdef';
