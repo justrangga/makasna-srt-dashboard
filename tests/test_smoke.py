@@ -178,6 +178,13 @@ assert "route_ipc_test" not in snap_after
             self.assertTrue(any(ev.get("type") == "ipc_worker" for ev in events))
             self.assertNotIn("route_ipc_test", app_module.get_active_routes_snapshot())
             self.assertIsNotNone(dummy_proc.poll())
+
+            # Verify load_routes returns deep copies so API mutations don't corrupt _routes_cache
+            app_module.save_routes([{"id": "r_cache", "name": "Cache Test", "running": True, "enabled": True}])
+            r1 = app_module.load_routes()
+            r1[0]["running"] = False
+            r2 = app_module.load_routes()
+            self.assertTrue(r2[0]["running"])
         finally:
             if dummy_proc.poll() is None:
                 dummy_proc.terminate()

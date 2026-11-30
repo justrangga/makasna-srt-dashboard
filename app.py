@@ -29,6 +29,7 @@ import ipaddress
 import socket
 import struct
 import tempfile
+import copy
 from logging.handlers import RotatingFileHandler
 from datetime import datetime, timezone, timedelta
 from functools import wraps
@@ -321,13 +322,13 @@ def load_routes():
                 st = os.stat(ROUTES_FILE)
                 mtime = (st.st_mtime_ns, st.st_size)
                 if _routes_cache is not None and _routes_cache_mtime == mtime:
-                    return list(_routes_cache)
+                    return copy.deepcopy(_routes_cache)
                 with open(ROUTES_FILE, "r") as f:
                     _routes_cache = json.load(f)
                 _routes_cache_mtime = mtime
-                return list(_routes_cache)
+                return copy.deepcopy(_routes_cache)
             except Exception:
-                return list(_routes_cache) if _routes_cache is not None else []
+                return copy.deepcopy(_routes_cache) if _routes_cache is not None else []
         _routes_cache = None
         _routes_cache_mtime = None
     # If legacy forwards.json exists and routes.json doesn't, migrate
@@ -398,7 +399,7 @@ def save_routes(routes):
             with open(tmp, "w") as f:
                 json.dump(routes, f, indent=2)
             os.replace(tmp, ROUTES_FILE)
-            _routes_cache = list(routes)
+            _routes_cache = copy.deepcopy(routes)
             try:
                 st = os.stat(ROUTES_FILE)
                 _routes_cache_mtime = (st.st_mtime_ns, st.st_size)
@@ -429,7 +430,7 @@ def _mutate_routes(mutator):
             with open(tmp, "w") as f:
                 json.dump(routes, f, indent=2)
             os.replace(tmp, ROUTES_FILE)
-            _routes_cache = list(routes)
+            _routes_cache = copy.deepcopy(routes)
             try:
                 st = os.stat(ROUTES_FILE)
                 _routes_cache_mtime = (st.st_mtime_ns, st.st_size)
