@@ -3695,6 +3695,8 @@ function openAddRouteModal() {
   document.getElementById('probe-result-box').style.display = 'none';
   document.getElementById('probe-sec-status').textContent = '';
   document.getElementById('probe-sec-result-box').style.display = 'none';
+  routeWizardStep = 0;
+  routeWizardRender();
   document.getElementById('modal-route').classList.remove('hidden');
 }
 
