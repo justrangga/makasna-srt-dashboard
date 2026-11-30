@@ -33,7 +33,7 @@ function init(){
   <button class="rt-create" type="button" onclick="openAddRouteModal()">Create Route</button>
  </div>
  <div class="rt-topology-layout" id="rt-topology-layout">
-  <section class="rt-canvas-wrap"><header class="rt-canvas-head"><div><strong>Broadcast Routing Topology</strong><small id="rt-canvas-subtitle">Live route and destination map</small></div><div class="rt-canvas-tools"><button type="button" id="rt-fit" title="Fit topology">⛶</button><button type="button" id="rt-reset" title="Reset view">⌗</button><button type="button" id="rt-zoom-in">＋</button><button type="button" id="rt-zoom-out">−</button></div></header><div class="rt-canvas" id="rt-canvas"><svg id="rt-svg" role="img" aria-label="Broadcast routing topology"></svg></div></section>
+  <section class="rt-canvas-wrap"><header class="rt-canvas-head"><div><strong>Broadcast Routing Topology</strong><small id="rt-canvas-subtitle">Live route and destination map</small></div><div class="rt-canvas-tools"><button type="button" id="rt-fit" title="Fit topology">⛶</button><button type="button" id="rt-reset" title="Reset view">⌗</button><button type="button" id="rt-zoom-in"></button><button type="button" id="rt-zoom-out">−</button></div></header><div class="rt-canvas" id="rt-canvas"><svg id="rt-svg" role="img" aria-label="Broadcast routing topology"></svg></div></section>
   <aside class="rt-inspector" id="rt-inspector"><div class="rt-inspector-empty">Select a route to inspect details.</div></aside>
  </div>
  <div class="rt-list-layout" id="rt-list-layout"></div>
@@ -89,10 +89,10 @@ function draw(){
 function inspector(r){
  const status=r.running?'RUNNING':'STOPPED',dests=r.destinations||[];
  const loss=r.stats?.packet_loss_pct??r.stats?.packet_loss_percent;
- $('rt-inspector').innerHTML=`<header class="rt-inspector-head"><strong>Route Detail</strong><span>ROUTE ${esc(String(r.id).slice(0,8))}</span></header><div class="rt-inspector-main"><small>ROUTE ${esc(r.id)}</small><h3>${esc(r.name||r.id)}</h3><b class="rt-state ${r.running?'running':'stopped'}">● ${status}</b><div class="rt-actions"><button data-action="toggle">${r.running?'■ Stop':'▷ Start'}</button><button data-action="edit">✎ Edit</button><button data-action="more">⧉ Clone</button></div></div>
+ $('rt-inspector').innerHTML=`<header class="rt-inspector-head"><strong>Route Detail</strong><span>ROUTE ${esc(String(r.id).slice(0,8))}</span></header><div class="rt-inspector-main"><small>ROUTE ${esc(r.id)}</small><h3>${esc(r.name||r.id)}</h3><b class="rt-state ${r.running?'running':'stopped'}">● ${status}</b><div class="rt-actions"><button data-action="toggle">${r.running?'■ Stop':'RUN Start'}</button><button data-action="edit">✎ Edit</button><button data-action="more">⧉ Clone</button></div></div>
  <section class="rt-detail"><h4>ⓘ &nbsp;General</h4><dl><dt>Route ID</dt><dd>${esc(r.id)}</dd><dt>Name</dt><dd>${esc(r.name||'—')}</dd><dt>Status</dt><dd>${status}</dd><dt>Created</dt><dd>${esc(r.created_at||r.created||'—')}</dd></dl></section>
- <section class="rt-detail"><h4>♧ &nbsp;Input &amp; Failover</h4><dl><dt>Primary</dt><dd>${esc(endpoint(r.primary_source))}</dd><dt>Secondary</dt><dd>${r.secondary_source?.enabled?esc(endpoint(r.secondary_source)):'Disabled'}</dd><dt>Failover</dt><dd>${esc(r.failover_policy==='auto_failover'?'Automatic failover':r.failover_policy==='manual'?'Manual failover':r.failover_policy||'Not configured')}</dd></dl></section>
- <section class="rt-detail"><h4>▱ &nbsp;Destinations (${dests.length})</h4><div class="rt-destination-list">${dests.map(d=>`<div><span>●</span>${esc(d.label||d.type||'Output')}<small>${esc(String(d.type||'').toUpperCase())}</small></div>`).join('')||'<em>No destinations configured</em>'}</div></section>
+ <section class="rt-detail"><h4>R &nbsp;Input &amp; Failover</h4><dl><dt>Primary</dt><dd>${esc(endpoint(r.primary_source))}</dd><dt>Secondary</dt><dd>${r.secondary_source?.enabled?esc(endpoint(r.secondary_source)):'Disabled'}</dd><dt>Failover</dt><dd>${esc(r.failover_policy==='auto_failover'?'Automatic failover':r.failover_policy==='manual'?'Manual failover':r.failover_policy||'Not configured')}</dd></dl></section>
+ <section class="rt-detail"><h4>OUT &nbsp;Destinations (${dests.length})</h4><div class="rt-destination-list">${dests.map(d=>`<div><span>●</span>${esc(d.label||d.type||'Output')}<small>${esc(String(d.type||'').toUpperCase())}</small></div>`).join('')||'<em>No destinations configured</em>'}</div></section>
  <section class="rt-detail"><h4>⌁ &nbsp;Telemetry (Live)</h4><dl><dt>Bitrate</dt><dd>${r.stats?.receive_rate_mbps!=null?esc(r.stats.receive_rate_mbps)+' Mbps':'—'}</dd><dt>RTT</dt><dd>${r.stats?.rtt_ms!=null?esc(r.stats.rtt_ms)+' ms':'—'}</dd><dt>Packet Loss</dt><dd>${loss!=null?esc(loss)+'%':'—'}</dd></dl><button class="rt-inspect-btn" data-action="inspect">Open Full Telemetry →</button></section>`;
  $('rt-inspector').querySelector('[data-action="toggle"]').onclick=()=>r.running?window.stopRoute(r.id):window.startRoute(r.id);
  $('rt-inspector').querySelector('[data-action="edit"]').onclick=()=>window.editRoute(r.id);
@@ -101,10 +101,6 @@ function inspector(r){
 }
 function setMode(next){mode=next;$('rt-topology-layout').style.display=mode==='topology'?'grid':'none';$('rt-list-layout').style.display=mode==='list'?'block':'none';document.querySelectorAll('#routes-workspace [data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));}
 function fit(){scale=1;tx=0;ty=0;draw();}
-function quickDestination(type,label){
- window.openAddRouteModal();
- setTimeout(()=>{const c=$('destinations-container');if(!c)return;c.innerHTML='';if(window.resetDestinationsForQuickAdd)window.resetDestinationsForQuickAdd();const port=type==='srt_listener'?(typeof window.getNextAvailableFanoutPort==='function'?window.getNextAvailableFanoutPort(12105):12105):undefined;window.addDestinationRow({label:label+' Output',type:type,port:port});if(window.updateDestinationsEmptyState)window.updateDestinationsEmptyState();if(window.routeWizardRender)window.routeWizardRender();},0);
-}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 setInterval(render,4000);
 })();
