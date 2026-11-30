@@ -62,8 +62,8 @@ function render(){
  const failover=rs.filter(r=>Boolean(r.secondary_source&&r.secondary_source.enabled)).length;
  const destinations=rs.reduce((n,r)=>n+(Array.isArray(r.destinations)?r.destinations.length:0),0);
  $('rt-kpis').innerHTML=[
- ['TOTAL','Total Routes',rs.length,'neutral'],['RUNNING','Running',running,'green'],['STOPPED','Stopped',stopped,'neutral'],['FAILOVER','Failover Enabled',failover,'amber'],['OUTPUTS','Total Destinations',destinations,'neutral']
- ].map(([ic,label,val,tone])=>`<article class="rt-kpi"><b>${ic}</b><div><span>${label}</span><strong>${val}</strong></div><i class="${tone}"></i></article>`).join('');
+ ['Total Routes',rs.length],['Running Routes',running],['Stopped Routes',stopped],['Failover Enabled',failover],['Total Destinations',destinations]
+ ].map(([label,val])=>`<article class="rt-kpi"><span>${label}</span><strong>${val}</strong></article>`).join('');
  $('rt-canvas-subtitle').textContent=rs.length+' Routes · '+destinations+' Destinations';
  if(!selected||!rs.some(r=>String(r.id)===String(selected)))selected=rs[0]?.id||null;
  draw();if(selected){const r=rs.find(x=>String(x.id)===String(selected));if(r)inspector(r);}else{$('rt-inspector').innerHTML='<div class="rt-inspector-empty">'+(allRoutes().length?'No routes match the current filter.':'Select a route to inspect details.')+'</div>';}
