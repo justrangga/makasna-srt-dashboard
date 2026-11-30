@@ -1260,12 +1260,9 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 .mk-banner-copy strong{display:block;font:700 16px Poppins,sans-serif;letter-spacing:.27em}
 .mk-banner-copy span{display:block;margin-top:7px;color:#b7b7b7;font:10px 'JetBrains Mono',monospace;letter-spacing:.17em}
 .mk-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
-.mk-kpi{height:118px;position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;padding:18px 22px;border:1px solid #37393b;border-radius:12px;background:linear-gradient(135deg,#242628,#101112 68%,#191b1d);box-shadow:inset 0 -2px #ffffff08}
-.mk-kpi:after{content:"";position:absolute;bottom:-18px;left:0;width:42%;height:5px;background:#eee;border-radius:0 8px 8px 0;box-shadow:0 0 14px #fff5}
-.mk-kpi-icon{font:38px/1 Arial,sans-serif;color:#eee;width:54px;text-align:center}
-.mk-kpi label{display:block;font-size:14px;color:#ddd}
-.mk-kpi strong{display:block;font:700 36px/1.1 Poppins,sans-serif;margin-top:5px}
-.mk-bars{position:absolute;right:18px;bottom:22px;width:90px;height:23px;opacity:.55;background:repeating-linear-gradient(90deg,transparent 0 5px,#ddd 5px 8px);clip-path:polygon(0 82%,5% 70%,10% 78%,15% 25%,20% 60%,25% 5%,30% 72%,35% 40%,40% 70%,45% 10%,50% 75%,55% 45%,60% 0,65% 55%,70% 22%,75% 70%,80% 15%,85% 60%,90% 28%,95% 75%,100% 35%,100% 100%,0 100%)}
+.mk-kpi{min-height:82px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:7px;min-width:0;padding:13px 16px;border:1px solid #3a3c3e;border-radius:11px;background:linear-gradient(140deg,#202224,#0e1011)}
+.mk-kpi label{display:block;font:500 12px/1.3 Inter,sans-serif;color:#c5c8c8}
+.mk-kpi strong{display:block;font:700 28px/1 Inter,sans-serif;color:#f5f5f5;margin:0;font-variant-numeric:tabular-nums}
 .mk-middle{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
 .mk-panel{min-width:0;border:1px solid #383a3c;border-radius:12px;background:linear-gradient(145deg,#191b1d,#101112);padding:14px 16px;box-shadow:inset 0 1px #ffffff05}
 .mk-panel-head{height:31px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #353739}
@@ -1308,17 +1305,16 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 .mk-event-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#8ddc59}
 .mk-event-dot.warning{background:#e9c34e}.mk-event-dot.error{background:#e16b6b}
 .mk-view-all{border:0;background:transparent;color:#eee;font-size:11px;cursor:pointer;white-space:nowrap}
-.mk-operation-grid{display:grid;grid-template-columns:1fr;gap:0;padding-top:6px}
-.mk-operation-grid button{min-height:54px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 2px;border:0;border-bottom:1px solid #303333;border-radius:0;background:transparent;color:#eee;text-align:left;cursor:pointer}
-.mk-operation-grid button:last-child{border-bottom:0}
-.mk-operation-grid button:hover{background:#171919;padding-left:9px}
+.mk-operation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
+.mk-operation-grid button{min-height:66px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;padding:10px 12px;border:1px solid #424446;border-radius:8px;background:#111314;color:#eee;text-align:left;cursor:pointer}
+.mk-operation-grid button:hover{background:#222527;border-color:#888}
 .mk-operation-grid button strong{font:600 12px/1.3 Inter,sans-serif;color:#f1f1f1}
 .mk-operation-grid button small{font:400 10px/1.35 Inter,sans-serif;color:#999}
 .mk-gateway-status{display:flex;align-items:center;gap:7px;margin-top:13px;padding-top:10px;border-top:1px solid #333;font-size:11px}
 .mk-gateway-status small{margin-left:auto;color:#999;font-size:9px}
-@media(max-width:1250px){.mk-bottom{grid-template-columns:1fr 1fr}.mk-operations{grid-column:1/-1}.mk-operation-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.mk-operation-grid button{border-bottom:0;border-right:1px solid #303333;padding:8px 10px}.mk-operation-grid button:last-child{border-right:0}}
-@media(max-width:900px){.mk-banner{height:130px;padding:20px}.mk-banner-brand{min-width:0}.mk-banner-mark{width:82px;height:60px}.mk-banner-brand strong{font-size:25px}.mk-banner-divider{display:none}.mk-banner-copy strong{font-size:12px}.mk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-middle{grid-template-columns:1fr}.mk-bottom{grid-template-columns:1fr}.mk-operations{grid-column:auto}.mk-operation-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.mk-banner{gap:14px;padding:15px;height:112px}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand{gap:10px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-banner-copy strong{font-size:9px;letter-spacing:.12em}.mk-banner-copy span{font-size:7px;letter-spacing:.06em}.mk-kpis{gap:8px}.mk-kpi{height:94px;padding:12px;gap:8px}.mk-kpi-icon{width:32px;font-size:25px}.mk-kpi label{font-size:10px}.mk-kpi strong{font-size:27px}.mk-bars{display:none}.mk-rings{gap:7px;padding:13px 0}.mk-ring{padding:7px}.mk-ring:before{inset:7px}.mk-ring strong{font-size:16px}.mk-ring label,.mk-ring small{font-size:9px}.mk-panel{padding:12px 10px}.mk-panel-head h2{font-size:12px}.mk-tabs button{font-size:9px;padding:5px}.mk-legend{font-size:8px;gap:7px}.mk-operation-grid{grid-template-columns:1fr 1fr}.mk-operation-grid button{border-right:0;border-bottom:1px solid #303333}.mk-gateway-status{flex-wrap:wrap}.mk-gateway-status small{width:100%;margin-left:15px}}
+@media(max-width:1250px){.mk-bottom{grid-template-columns:1fr 1fr}.mk-operations{grid-column:1/-1}.mk-operation-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.mk-operation-grid button{border:1px solid #424446;padding:10px 12px}}
+@media(max-width:900px){.mk-banner{height:130px;padding:20px}.mk-banner-brand{min-width:0}.mk-banner-mark{width:82px;height:60px}.mk-banner-brand strong{font-size:25px}.mk-banner-divider{display:none}.mk-banner-copy strong{font-size:12px}.mk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-middle{grid-template-columns:1fr}.mk-bottom{grid-template-columns:1fr}.mk-operations{grid-column:auto}.mk-operation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.mk-banner{gap:14px;padding:15px;height:112px}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand{gap:10px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-banner-copy strong{font-size:9px;letter-spacing:.12em}.mk-banner-copy span{font-size:7px;letter-spacing:.06em}.mk-kpis{gap:8px}.mk-kpi{height:94px;padding:12px;gap:8px}.mk-kpi-icon{width:32px;font-size:25px}.mk-kpi label{font-size:10px}.mk-kpi strong{font-size:27px}.mk-bars{display:none}.mk-rings{gap:7px;padding:13px 0}.mk-ring{padding:7px}.mk-ring:before{inset:7px}.mk-ring strong{font-size:16px}.mk-ring label,.mk-ring small{font-size:9px}.mk-panel{padding:12px 10px}.mk-panel-head h2{font-size:12px}.mk-tabs button{font-size:9px;padding:5px}.mk-legend{font-size:8px;gap:7px}.mk-operation-grid{grid-template-columns:1fr 1fr}.mk-gateway-status{flex-wrap:wrap}.mk-gateway-status small{width:100%;margin-left:15px}}
 
 
 /* Proportional overview layout and chart containment */
@@ -1512,10 +1508,10 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         <div class="mk-banner-orbit" aria-hidden="true"></div>
       </div>
       <div class="mk-kpis">
-        <article class="mk-kpi"><span class="mk-kpi-icon">ROUTES</span><div><label>Total Routes</label><strong id="ov-routes">—</strong></div></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">ACTIVE</span><div><label>Running Routes</label><strong id="ov-active-routes">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">IN</span><div><label>SRT Publishers</label><strong id="ov-publishers">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">OUT</span><div><label>SRT Listeners</label><strong id="ov-listeners">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><label>Total Routes</label><strong id="ov-routes">—</strong></article>
+        <article class="mk-kpi"><label>Running Routes</label><strong id="ov-active-routes">—</strong></article>
+        <article class="mk-kpi"><label>SRT Publishers</label><strong id="ov-publishers">—</strong></article>
+        <article class="mk-kpi"><label>SRT Listeners</label><strong id="ov-listeners">—</strong></article>
       </div>
       <div class="mk-middle">
         <section class="mk-panel mk-telemetry">
