@@ -1188,20 +1188,51 @@ html, body {
   }
 }
 
-/* Overview landing page */
-#view-overview{display:block;padding-bottom:24px}
+/* Futuristic broadcast operations overview */
+#view-overview{display:block;padding-bottom:32px;max-width:1680px;margin:0 auto}
 #view-routes,#view-events{display:none}
-.overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
-.overview-kpi{background:linear-gradient(145deg,#171717,#101010);border:1px solid #2b2b2b;border-radius:10px;padding:16px 18px;min-height:104px}
-.overview-kpi span{display:block;color:#929292;font-size:9px;letter-spacing:.12em;font-weight:600}
-.overview-kpi strong{display:block;color:#f5f5f5;font-size:25px;font-weight:600;margin:7px 0 1px}
+.overview-hero{position:relative;isolation:isolate;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(270px,.75fr);gap:28px;align-items:center;min-height:250px;padding:clamp(24px,3.5vw,42px);margin:0 0 16px;border:1px solid #343434;border-radius:14px;background:linear-gradient(115deg,#17191b 0%,#0c0d0e 56%,#171717 100%)}
+.overview-hero:before{content:"";position:absolute;z-index:-1;width:460px;height:460px;right:7%;top:-230px;border:1px solid #444;border-radius:50%;box-shadow:0 0 0 34px #ffffff05,0 0 0 70px #ffffff03,0 0 90px #ffffff0a}
+.overview-hero:after{content:"";position:absolute;z-index:-1;inset:0;background:linear-gradient(90deg,transparent 49.8%,#ffffff08 50%,transparent 50.2%),linear-gradient(0deg,transparent 49.8%,#ffffff06 50%,transparent 50.2%);background-size:52px 52px;opacity:.35;mask-image:linear-gradient(90deg,transparent,#000)}
+.overview-kicker{display:flex;align-items:center;gap:9px;color:#aaa;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.18em;text-transform:uppercase}
+.overview-live-dot{width:7px;height:7px;border-radius:50%;background:#ddd;box-shadow:0 0 12px #fff;animation:overviewPulse 1.8s infinite}
+@keyframes overviewPulse{50%{opacity:.35;box-shadow:0 0 3px #fff}}
+.overview-hero h1{font-size:clamp(27px,3.3vw,43px);line-height:1.08;letter-spacing:-.055em;margin:17px 0 10px;color:#fafafa;font-weight:700}
+.overview-hero p{max-width:590px;color:#a1a1a1;font-size:12px;line-height:1.8}
+.overview-hero-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:23px}
+.overview-action{background:#f2f2f2;color:#090909;border:1px solid #f2f2f2;border-radius:6px;padding:10px 15px;font:600 11px Poppins,sans-serif;cursor:pointer;transition:.2s}
+.overview-action:hover{transform:translateY(-2px);background:#fff}
+.overview-action.secondary{background:#171717;color:#ddd;border-color:#555}
+.overview-action.secondary:hover{background:#242424}
+.overview-system-readout{justify-self:end;width:min(100%,330px);padding:18px;border:1px solid #3b3b3b;border-radius:10px;background:#080808b8;backdrop-filter:blur(10px)}
+.overview-readout-head{display:flex;justify-content:space-between;align-items:center;padding-bottom:13px;border-bottom:1px solid #333;color:#aaa;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.12em}
+.overview-readout-head b{color:#eee;font-weight:500}
+.overview-readout-grid{display:grid;grid-template-columns:1fr 1fr;gap:17px 12px;padding-top:16px}
+.overview-readout-item span,.overview-kpi span{display:block;color:#888;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.13em}
+.overview-readout-item strong{display:block;margin-top:5px;color:#f5f5f5;font:600 20px 'JetBrains Mono',monospace}
+.overview-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.overview-kpi{position:relative;overflow:hidden;background:linear-gradient(145deg,#191a1b,#101112);border:1px solid #303030;border-radius:10px;padding:17px 18px;min-height:118px}
+.overview-kpi:after{content:"";position:absolute;right:-23px;bottom:-43px;width:105px;height:105px;border:1px solid #ffffff18;border-radius:50%;box-shadow:0 0 0 12px #ffffff04}
+.overview-kpi strong{display:block;color:#f5f5f5;font:600 29px 'JetBrains Mono',monospace;margin:12px 0 2px;letter-spacing:-.06em}
 .overview-kpi small{color:#777;font-size:10px}
-.overview-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,1fr);gap:14px}
-.overview-panel{background:#111;border:1px solid #292929;border-radius:10px;padding:17px}
-.overview-panel h2{font-size:14px;margin:0 0 5px}.overview-panel p{color:#888;font-size:10px;margin:0 0 15px}
-.overview-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:15px}
-.overview-action{background:#eee;color:#080808;border:1px solid #eee;border-radius:6px;padding:9px 13px;font:600 10px Poppins,sans-serif;cursor:pointer}
-.overview-action.secondary{background:transparent;color:#ddd;border-color:#444}
+.overview-lower{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(270px,.65fr);gap:14px}
+.overview-panel{position:relative;overflow:hidden;background:linear-gradient(145deg,#151617,#101112);border:1px solid #303030;border-radius:10px;padding:20px}
+.overview-panel h2{font-size:14px;margin:0 0 5px;color:#eee}.overview-panel p{color:#888;font-size:10px;margin:0 0 16px}
+.overview-panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.overview-panel-code{font:10px 'JetBrains Mono',monospace;color:#777;letter-spacing:.08em}
+.overview-ops-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:17px}
+.overview-op{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px;border:1px solid #333;border-radius:7px;background:#0b0c0d;color:#ddd;text-align:left;cursor:pointer;transition:.18s}
+.overview-op:hover{border-color:#888;background:#191a1b;transform:translateY(-1px)}
+.overview-op b{display:block;font-size:11px;font-weight:600}.overview-op small{display:block;margin-top:3px;color:#777;font-size:9px}
+.overview-op .op-arrow{font:16px 'JetBrains Mono',monospace;color:#aaa}
+.overview-traffic{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.overview-traffic-item{padding:14px;border:1px solid #333;background:#0b0c0d;border-radius:8px}
+.overview-traffic-item span{display:block;color:#888;font:9px 'JetBrains Mono',monospace;letter-spacing:.12em}
+.overview-traffic-item strong{display:block;margin-top:7px;font:600 25px 'JetBrains Mono',monospace;color:#f2f2f2}
+.overview-footnote{display:flex;justify-content:space-between;gap:12px;margin-top:17px;padding-top:12px;border-top:1px solid #303030;color:#777;font:9px 'JetBrains Mono',monospace}
+@media(max-width:1100px){.overview-hero{grid-template-columns:1fr}.overview-system-readout{justify-self:start;width:100%}.overview-lower{grid-template-columns:1fr}}
+@media(max-width:850px){.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.overview-hero{padding:22px 18px;min-height:0}.overview-hero h1{font-size:29px}.overview-kpis{gap:8px}.overview-kpi{padding:14px;min-height:105px}.overview-kpi strong{font-size:23px}.overview-lower{gap:10px}.overview-panel{padding:16px}.overview-ops-list{grid-template-columns:1fr}.overview-footnote{flex-direction:column}}
 
 /* MAKASNA monochrome theme overrides */
 
@@ -1291,7 +1322,53 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 
   <!-- Main Workspace -->
   <main class="workspace">
-    <div id="view-overview"><div class="page-header"><div class="page-title"><h1>Control Center</h1><p>Broadcast infrastructure at a glance.</p></div></div><div class="overview-kpis"><div class="overview-kpi"><span>ROUTES</span><strong>—</strong><small>Configured routes</small></div><div class="overview-kpi"><span>SRT PUBLISHERS</span><strong>—</strong><small>Incoming sources</small></div><div class="overview-kpi"><span>ACTIVE LISTENERS</span><strong>—</strong><small>Connected receivers</small></div><div class="overview-kpi"><span>GATEWAY</span><strong>READY</strong><small>Application interface loaded</small></div></div><div class="overview-grid"><section class="overview-panel"><h2>Routes Workspace</h2><p>Manage sources, fan-out, and failover.</p><div class="overview-actions"><button class="overview-action" onclick="switchTab(&quot;routes&quot;)">Open Routes</button><button class="overview-action secondary" onclick="switchTab(&quot;events&quot;)">Event Log</button></div></section><section class="overview-panel"><h2>System Shortcuts</h2><p>Gateway controls.</p><div class="overview-actions"><button class="overview-action secondary" onclick="openSrtPortModal()">Settings</button></div></section></div></div>
+    <section id="view-overview">
+      <div class="overview-hero">
+        <div>
+          <div class="overview-kicker"><i class="overview-live-dot"></i> BROADCAST OPERATIONS / MAKASNA GATEWAY</div>
+          <h1>Signal in.<br>Everywhere.</h1>
+          <p>Unified control for live video transport, source routing, failover and multi-destination delivery. Monitor the gateway from one operational surface.</p>
+          <div class="overview-hero-actions">
+            <button class="overview-action" onclick="switchTab('routes')">Open route control <span aria-hidden="true">↗</span></button>
+            <button class="overview-action secondary" onclick="switchTab('events')">View event log</button>
+          </div>
+        </div>
+        <aside class="overview-system-readout">
+          <div class="overview-readout-head"><span>SYSTEM TELEMETRY</span><b>LIVE / 3.5s</b></div>
+          <div class="overview-readout-grid">
+            <div class="overview-readout-item"><span>CPU LOAD</span><strong id="ov-cpu">—</strong></div>
+            <div class="overview-readout-item"><span>MEMORY</span><strong id="ov-ram">—</strong></div>
+            <div class="overview-readout-item"><span>NETWORK RX</span><strong id="ov-rx">—</strong></div>
+            <div class="overview-readout-item"><span>NETWORK TX</span><strong id="ov-tx">—</strong></div>
+          </div>
+        </aside>
+      </div>
+      <div class="overview-kpis">
+        <div class="overview-kpi"><span>CONFIGURED ROUTES</span><strong id="ov-routes">—</strong><small>Registered delivery paths</small></div>
+        <div class="overview-kpi"><span>ACTIVE ROUTES</span><strong id="ov-active-routes">—</strong><small>Currently running</small></div>
+        <div class="overview-kpi"><span>SRT PUBLISHERS</span><strong id="ov-publishers">—</strong><small>Live incoming sources</small></div>
+        <div class="overview-kpi"><span>SRT LISTENERS</span><strong id="ov-listeners">—</strong><small>Connected receivers</small></div>
+      </div>
+      <div class="overview-lower">
+        <section class="overview-panel">
+          <div class="overview-panel-head"><div><h2>Operations deck</h2><p>Direct access to the main gateway workspaces.</p></div><span class="overview-panel-code">OPS / 01</span></div>
+          <div class="overview-ops-list">
+            <button class="overview-op" onclick="switchTab('routes')"><span><b>Route topology</b><small>Sources · failover · destinations</small></span><span class="op-arrow">↗</span></button>
+            <button class="overview-op" onclick="switchTab('events')"><span><b>Event timeline</b><small>System and route activity</small></span><span class="op-arrow">↗</span></button>
+            <button class="overview-op" onclick="openSrtPortModal()"><span><b>Gateway settings</b><small>Transport and listener controls</small></span><span class="op-arrow">↗</span></button>
+            <button class="overview-op" onclick="switchTab('routes')"><span><b>Stream monitoring</b><small>Inspect active route telemetry</small></span><span class="op-arrow">↗</span></button>
+          </div>
+        </section>
+        <section class="overview-panel">
+          <div class="overview-panel-head"><div><h2>Live traffic</h2><p>Current SRT connection counts.</p></div><span class="overview-panel-code">SRT / 02</span></div>
+          <div class="overview-traffic">
+            <div class="overview-traffic-item"><span>INGEST SOURCES</span><strong id="ov-traffic-pub">—</strong></div>
+            <div class="overview-traffic-item"><span>EGRESS READERS</span><strong id="ov-traffic-read">—</strong></div>
+          </div>
+          <div class="overview-footnote"><span>INGEST PORT</span><b id="ov-srt-port">—</b></div>
+        </section>
+      </div>
+    </section>
     <!-- VIEW 1: Routes -->
     <div id="view-routes">
       <div class="page-header">
@@ -2144,6 +2221,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script>
 let currentRoutes = [];
+function setOverviewText(id, value) { const el = document.getElementById(id); if (el) el.textContent = value; }
 // Expose the existing route cache read-only for the topology renderer.
 Object.defineProperty(window, 'currentRoutes', { configurable: true, get: () => currentRoutes });
 let activeTelemetryRouteId = null;
@@ -2194,6 +2272,12 @@ async function pollSystemStats() {
       document.getElementById('hdr-ram').textContent = `${s.ram_percent}%`;
       document.getElementById('hdr-net').textContent = `↓ ${s.rx_mbps.toFixed(2)} / ↑ ${s.tx_mbps.toFixed(2)} Mbps`;
       document.getElementById('hdr-active-routes').textContent = `${s.active_routes} / ${s.total_routes}`;
+      setOverviewText('ov-cpu', `${s.cpu}%`);
+      setOverviewText('ov-ram', `${s.ram_percent}%`);
+      setOverviewText('ov-rx', `${Number(s.rx_mbps).toFixed(2)} Mbps`);
+      setOverviewText('ov-tx', `${Number(s.tx_mbps).toFixed(2)} Mbps`);
+      setOverviewText('ov-routes', s.total_routes);
+      setOverviewText('ov-active-routes', s.active_routes);
     }
   } catch(e) {}
 }
@@ -2246,6 +2330,11 @@ async function pollInboundSrt() {
     const readers = d.readers || [];
     latestInboundPublishers = publishers;
     latestInboundReaders = readers;
+    setOverviewText('ov-publishers', publishers.length);
+    setOverviewText('ov-listeners', readers.length);
+    setOverviewText('ov-traffic-pub', publishers.length);
+    setOverviewText('ov-traffic-read', readers.length);
+    setOverviewText('ov-srt-port', latestSrtPort);
 
     // Auto-switch tab if user hasn't explicitly chosen one yet
     if (!userSelectedSrtTab) {
@@ -2628,6 +2717,8 @@ async function fetchRoutes() {
     const d = await api('/api/routes');
     if (d.ok) {
       currentRoutes = d.routes;
+      setOverviewText('ov-routes', currentRoutes.length);
+      setOverviewText('ov-active-routes', currentRoutes.filter(route => route.running).length);
       renderRoutes();
     }
   } catch(e) {}
