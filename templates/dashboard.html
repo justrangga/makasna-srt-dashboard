@@ -1323,6 +1323,38 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 @media(max-width:900px){.mk-banner{height:130px;padding:20px}.mk-banner-brand{min-width:0}.mk-banner-mark{width:82px;height:60px}.mk-banner-brand strong{font-size:25px}.mk-banner-divider{display:none}.mk-banner-copy strong{font-size:12px}.mk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-middle{grid-template-columns:1fr}.mk-bottom{grid-template-columns:1fr}.mk-operations{grid-column:auto}.mk-operation-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.mk-banner{gap:14px;padding:15px;height:112px}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand{gap:10px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-banner-copy strong{font-size:9px;letter-spacing:.12em}.mk-banner-copy span{font-size:7px;letter-spacing:.06em}.mk-kpis{gap:8px}.mk-kpi{height:94px;padding:12px;gap:8px}.mk-kpi-icon{width:32px;font-size:25px}.mk-kpi label{font-size:10px}.mk-kpi strong{font-size:27px}.mk-bars{display:none}.mk-rings{gap:7px;padding:13px 0}.mk-ring{padding:7px}.mk-ring:before{inset:7px}.mk-ring strong{font-size:16px}.mk-ring label,.mk-ring small{font-size:9px}.mk-panel{padding:12px 10px}.mk-panel-head h2{font-size:12px}.mk-tabs button{font-size:9px;padding:5px}.mk-legend{font-size:8px;gap:7px}.mk-operation-grid{grid-template-columns:1fr 1fr}.mk-gateway-status{flex-wrap:wrap}.mk-gateway-status small{width:100%;margin-left:15px}}
 
+
+/* Proportional overview layout and chart containment */
+.mk-overview,.mk-overview *{box-sizing:border-box}
+.mk-banner{min-width:0;gap:clamp(12px,2vw,28px);padding:clamp(14px,2.5vw,26px) clamp(16px,3vw,42px)}
+.mk-banner-brand{min-width:0;flex:0 1 auto}.mk-banner-copy{min-width:0}
+.mk-banner-copy strong{font-size:clamp(10px,1.15vw,16px);letter-spacing:clamp(.08em,.2vw,.27em);line-height:1.35}
+.mk-banner-copy span{font-size:clamp(8px,.72vw,10px);line-height:1.5;overflow-wrap:anywhere}
+.mk-kpi{min-width:0;gap:clamp(8px,1.4vw,20px);padding:clamp(10px,1.6vw,18px) clamp(10px,2vw,22px)}
+.mk-kpi-icon{width:auto;min-width:42px;flex:none;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.04em;text-align:center}
+.mk-kpi label{font-size:clamp(9px,.9vw,12px);line-height:1.35;overflow-wrap:anywhere}
+.mk-kpi strong{font-size:clamp(20px,2.2vw,32px);line-height:1.15;font-variant-numeric:tabular-nums}
+.mk-middle{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);min-width:0}
+.mk-middle>.mk-panel{min-width:0;max-width:100%}
+.mk-panel-head{min-width:0;flex-wrap:wrap;height:auto;min-height:31px;row-gap:7px}
+.mk-panel-head h2{min-width:0;white-space:normal;font-size:clamp(12px,1vw,15px);line-height:1.35}
+.mk-legend{min-width:0;flex-wrap:wrap;white-space:normal;font-size:clamp(8px,.72vw,10px)}
+.mk-network{min-width:0;overflow:hidden}
+.mk-chart-wrap{width:100%;max-width:100%;min-width:0;grid-template-columns:clamp(34px,3.6vw,46px) minmax(0,1fr);overflow:hidden;contain:layout paint}
+.mk-chart-y{min-width:0;font-size:clamp(8px,.72vw,10px);padding-right:5px}
+.mk-chart-wrap svg{display:block;width:100%;max-width:100%;min-width:0;height:100%;overflow:hidden}
+.mk-chart-times{min-width:0;max-width:100%;overflow:hidden;gap:8px;font-size:clamp(8px,.72vw,10px)}
+.mk-chart-times span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-operation-grid button{min-width:0;gap:8px}
+.mk-operation-grid button b{width:auto;min-width:40px;flex:none;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.03em}
+.srt-monitor-heading{display:flex;align-items:center;min-width:0}
+.srt-monitor-title{display:flex;align-items:center;gap:10px;min-width:0}
+.srt-monitor-title>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.srt-monitor-title strong{font-size:13px;line-height:1.35;letter-spacing:.04em}
+.srt-monitor-title span:not(.dot){font-size:11px;line-height:1.45;color:var(--muted)}
+@media(max-width:900px){.mk-middle{grid-template-columns:minmax(0,1fr)}.mk-banner{height:auto;min-height:112px}.mk-banner-brand strong{font-size:clamp(18px,3vw,25px)}}
+@media(max-width:560px){.mk-banner{height:auto;min-height:100px;align-items:center}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-kpi-icon{min-width:30px;font-size:8px}.mk-kpi strong{font-size:clamp(18px,6vw,24px)}.mk-panel-head{align-items:flex-start}.mk-legend{gap:6px}.mk-chart-wrap{height:116px}}
+
 </style>
   <link rel="stylesheet" href="/static/routes-topology.css">
 </head>
@@ -1419,14 +1451,14 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
         <div class="mk-banner-orbit" aria-hidden="true"></div>
       </div>
       <div class="mk-kpis">
-        <article class="mk-kpi"><span class="mk-kpi-icon">♧</span><div><label>Total Routes</label><strong id="ov-routes">—</strong></div></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">▷</span><div><label>Running Routes</label><strong id="ov-active-routes">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">↑</span><div><label>SRT Publishers</label><strong id="ov-publishers">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">↓</span><div><label>SRT Listeners</label><strong id="ov-listeners">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">ROUTES</span><div><label>Total Routes</label><strong id="ov-routes">—</strong></div></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">ACTIVE</span><div><label>Running Routes</label><strong id="ov-active-routes">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">IN</span><div><label>SRT Publishers</label><strong id="ov-publishers">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">OUT</span><div><label>SRT Listeners</label><strong id="ov-listeners">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
       </div>
       <div class="mk-middle">
         <section class="mk-panel mk-telemetry">
-          <header class="mk-panel-head"><h2>▦ &nbsp;System Telemetry</h2><span id="ov-telemetry-state">LIVE</span></header>
+          <header class="mk-panel-head"><h2>System Telemetry</h2><span id="ov-telemetry-state">LIVE</span></header>
           <div class="mk-rings">
             <div class="mk-ring-wrap"><div class="mk-ring" id="ov-cpu-ring"><div><label>CPU</label><strong id="ov-cpu">—</strong></div></div></div>
             <div class="mk-ring-wrap"><div class="mk-ring" id="ov-ram-ring"><div><label>RAM</label><strong id="ov-ram">—</strong></div></div></div>
@@ -1435,26 +1467,26 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
           </div>
         </section>
         <section class="mk-panel mk-network">
-          <header class="mk-panel-head"><h2>⌁ &nbsp;Network Traffic</h2><div class="mk-legend"><span><i></i> RX (Ingest)</span><span><i></i> TX (Egress)</span></div></header>
+          <header class="mk-panel-head"><h2>Network Traffic</h2><div class="mk-legend"><span><i></i> RX (Ingest)</span><span><i></i> TX (Egress)</span></div></header>
           <div class="mk-chart-wrap"><div class="mk-chart-y"><span>Mbps</span><span id="ov-chart-y-max">—</span><span id="ov-chart-y-mid">—</span><span>0</span></div><svg id="ov-network-chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Live RX and TX network traffic chart"><path class="mk-chart-grid" d="M0 20H600 M0 57H600 M0 94H600 M0 130H600"/><path id="ov-rx-area" class="mk-rx-area" d=""/><path id="ov-rx-line" class="mk-rx-line" d=""/><path id="ov-tx-area" class="mk-tx-area" d=""/><path id="ov-tx-line" class="mk-tx-line" d=""/></svg></div>
           <div class="mk-chart-times"><span id="ov-chart-time-start">Waiting for samples</span><span id="ov-chart-time-end">—</span></div>
         </section>
       </div>
       <div class="mk-bottom">
         <section class="mk-panel mk-connections">
-          <header class="mk-panel-head"><h2>◉ &nbsp;Live SRT Connections</h2><div class="mk-tabs"><button class="active" id="ov-tab-publishers" onclick="setOverviewConnectionTab('publishers')">Publishers (<span id="ov-pub-tab-count">0</span>)</button><button id="ov-tab-listeners" onclick="setOverviewConnectionTab('listeners')">Listeners (<span id="ov-read-tab-count">0</span>)</button></div></header>
+          <header class="mk-panel-head"><h2>Live SRT Connections</h2><div class="mk-tabs"><button class="active" id="ov-tab-publishers" onclick="setOverviewConnectionTab('publishers')">Publishers (<span id="ov-pub-tab-count">0</span>)</button><button id="ov-tab-listeners" onclick="setOverviewConnectionTab('listeners')">Listeners (<span id="ov-read-tab-count">0</span>)</button></div></header>
           <div class="mk-table-scroll"><table class="mk-table"><thead><tr><th>#</th><th>Source</th><th>Mode</th><th>Bitrate</th><th>RTT</th><th>Loss</th></tr></thead><tbody id="ov-connections-body"><tr><td colspan="6" class="mk-empty">Waiting for SRT connections…</td></tr></tbody></table></div>
         </section>
         <section class="mk-panel mk-events">
-          <header class="mk-panel-head"><h2>▤ &nbsp;Recent Events</h2><button class="mk-view-all" onclick="switchTab('events')">View All →</button></header>
+          <header class="mk-panel-head"><h2>Recent Events</h2><button class="mk-view-all" onclick="switchTab('events')">View All →</button></header>
           <div id="ov-recent-events" class="mk-event-list"><div class="mk-empty">Loading recent events…</div></div>
         </section>
         <section class="mk-panel mk-operations">
-          <header class="mk-panel-head"><h2>ϟ &nbsp;Operations</h2></header>
+          <header class="mk-panel-head"><h2>Operations</h2></header>
           <div class="mk-operation-grid">
-            <button onclick="switchTab('routes')"><b>♧</b><span><strong>Routes</strong><small>Manage routing and destinations</small></span><i>→</i></button>
-            <button onclick="switchTab('events')"><b>▤</b><span><strong>Event Log</strong><small>View system activities</small></span><i>→</i></button>
-            <button onclick="openSrtPortModal()"><b>⚙</b><span><strong>Settings</strong><small>Configure gateway and system</small></span><i>→</i></button>
+            <button onclick="switchTab('routes')"><b>ROUTES</b><span><strong>Routes</strong><small>Manage routing and destinations</small></span><i>→</i></button>
+            <button onclick="switchTab('events')"><b>EVENTS</b><span><strong>Event Log</strong><small>View system activities</small></span><i>→</i></button>
+            <button onclick="openSrtPortModal()"><b>SETUP</b><span><strong>Settings</strong><small>Configure gateway and system</small></span><i>→</i></button>
           </div>
           <div class="mk-gateway-status"><span class="mk-status-dot"></span><strong>Gateway Online</strong><small id="ov-gateway-uptime">System telemetry connected</small></div>
         </section>
@@ -1467,29 +1499,14 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
           <h1>Routes Workspace</h1>
           <p>The route is the unit of operation. Configure sources, destination fan-out, and failover.</p>
         </div>
-        <button class="btn-primary" onclick="openAddRouteModal()">
-          <span>+ Add Route</span>
+        <button class="btn-icon" type="button" onclick="openConnectionUrlsModal()">
+          <span>SRT Connection Endpoints &amp; URLs</span>
         </button>
       </div>
 
       <!-- SRT LIVE TRAFFIC & CLIENT CONNECTIONS MONITOR CARD -->
       <div style="background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px 20px; margin-bottom:20px; display:flex; flex-direction:column; gap:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div class="dot dot-green" id="inbound-pulse-dot"></div>
-            <div>
-              <div style="font-weight:700; font-size:13.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--cyan);">SRT Live Ingest &amp; Listeners Monitor</div>
-              <div style="font-size:11.5px; color:var(--muted);">Live monitoring of Ingest Publishers (Source Encoders) and Connected Downstream Listeners (Receivers / vMix / VLC)</div>
-            </div>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="tag tag-input" id="inbound-publishers-badge">0 INGEST IN</span>
-            <span class="tag tag-reader" id="inbound-readers-badge">0 LISTENERS OUT</span>
-            <span class="tag tag-output" id="inbound-bitrate-badge">↓ 0.00 | ↑ 0.00 Mbps</span>
-            <span class="tag tag-active-src" id="inbound-port-badge">PORT 8890</span>
-            <button class="btn-icon" style="font-size:11.5px; color:var(--cyan); border-color:rgba(0,229,255,0.3); font-weight:600;" onclick="openConnectionUrlsModal()">Connection URLs (OBS / VLC / vMix)</button>
-          </div>
-        </div>
+        <div class="srt-monitor-heading"><div class="srt-monitor-title"><span class="dot dot-green" id="inbound-pulse-dot"></span><div><strong>SRT Connection Monitor</strong><span>Incoming publishers and connected listeners</span></div></div></div>
 
         <!-- Subtabs: Ingest vs Listeners -->
         <div class="srt-subtabs-bar">
@@ -2596,7 +2613,7 @@ async function pollInboundSrt() {
                   <a href="/preview/${encodeURIComponent(pub.preview_stream_id || pub.stream_id)}?engine=webrtc" target="_blank" class="btn-icon" style="color:#fff; border-color:rgba(255,255,255,0.25); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; padding:6px 12px; flex-shrink:0; white-space:nowrap;">Full Player</a>
                   ${pub.routed
                     ? `<span class="tag tag-active-src" style="flex-shrink:0; padding:6px 10px; white-space:nowrap;" title="Active on route: ${escapeHtml(pub.route_name)}">ROUTED (${escapeHtml(pub.route_name)})</span>`
-                    : `<button class="btn-icon" style="color:var(--amber); font-weight:600; padding:6px 12px; flex-shrink:0; white-space:nowrap;" onclick="adoptStreamToRoute('${escapeHtml(pub.stream_id)}')">+ Route</button>`
+                    : `<button class="btn-icon" style="color:var(--amber); font-weight:600; padding:6px 12px; flex-shrink:0; white-space:nowrap;" onclick="adoptStreamToRoute('${escapeHtml(pub.stream_id)}')">Add to Route</button>`
                   }
                 </div>
               </td>
