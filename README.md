@@ -163,4 +163,5 @@ The repository also includes:
 
 ## License
 
-Proprietary — Developed by **Makasna Broadcast Infrastructure**. All rights reserved.
+**MAKASNA GATEWAY** — Proprietary Commercial License (Perpetual, Single Device).  
+Copyright © 2026 Makasna. All Rights Reserved. See [LICENSE](LICENSE) for full terms.

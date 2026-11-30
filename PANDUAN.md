@@ -154,4 +154,4 @@ For full troubleshooting and installation procedures, see [INSTALL.md](INSTALL.m
 
 ---
 
-*Copyright © Makasna Broadcast Infrastructure. All rights reserved.*
+*MAKASNA GATEWAY — Proprietary Commercial License (Perpetual, Single Device). Copyright © 2026 Makasna. All Rights Reserved.*
