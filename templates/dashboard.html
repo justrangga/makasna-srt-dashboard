@@ -1750,8 +1750,8 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
               <div class="form-group" style="margin:0;">
                 <label>Stream ID / Stream Name</label>
-                <input type="text" id="rf-p-streamid" class="form-control" value="venue_feed" placeholder="e.g. AMI2026 atau venue_feed">
-                <span style="font-size:11px; color:var(--text-dim); margin-top:3px;">Jika menarik dari MediaMTX lokal (127.0.0.1:8890), sistem otomatis menambahkan prefix <code>read:</code>.</span>
+                <input type="text" id="rf-p-streamid" class="form-control" value="venue_feed" placeholder="e.g. AMI2026 or venue_feed">
+                <span style="font-size:11px; color:var(--text-dim); margin-top:3px;">When pulling from local MediaMTX (127.0.0.1:8890), the system automatically prefixes <code>read:</code>.</span>
               </div>
               <div class="form-group" style="margin:0;">
                 <label>Passphrase (AES)</label>
@@ -3701,6 +3701,8 @@ function openAddRouteModal() {
 }
 
 function editRoute(id) {
+  routeWizardStep = 0;
+  routeWizardRender();
   const r = currentRoutes.find(item => item.id === id);
   if (!r) return;
   document.getElementById('modal-route-title').textContent = `Edit: ${r.name}`;
@@ -4594,6 +4596,45 @@ async function handleRouteFormSubmit(e) {
   }
 }
 
+
+// Events tab
+async function fetchEvents() {
+  const container = document.getElementById('events-container');
+  const countLabel = document.getElementById('events-count-label');
+  if (!container) return;
+  try {
+    const d = await api('/api/events?limit=100');
+    const events = d.events || [];
+    if (countLabel) countLabel.textContent = events.length;
+    if (!events.length) {
+      container.innerHTML = '<div style="padding:20px; color:var(--muted)">No events recorded.</div>';
+      return;
+    }
+    const severityColor = { info: 'var(--cyan)', warning: '#f0a500', error: '#e05252', success: '#4caf50' };
+    container.innerHTML = events.map(ev => {
+      const color = severityColor[ev.severity] || 'var(--text-dim)';
+      const ts = ev.timestamp ? new Date(ev.timestamp).toLocaleTimeString() : '';
+      return `<div style="display:flex; gap:10px; padding:8px 16px; border-bottom:1px solid var(--border); font-size:12px; font-family:'JetBrains Mono';">
+        <span style="color:var(--muted); white-space:nowrap;">${ts}</span>
+        <span style="color:${color}; white-space:nowrap; text-transform:uppercase;">[${escapeHtml(ev.severity || 'info')}]</span>
+        <span style="color:var(--cyan); white-space:nowrap;">${escapeHtml(ev.route_name || ev.route_id || '-')}</span>
+        <span style="color:var(--text); flex:1;">${escapeHtml(ev.message || '')}</span>
+      </div>`;
+    }).join('');
+  } catch(err) {
+    if (container) container.innerHTML = '<div style="padding:20px; color:var(--muted)">Failed to load events.</div>';
+  }
+}
+
+async function clearAllEvents() {
+  if (!confirm('Clear all gateway events? This cannot be undone.')) return;
+  try {
+    await api('/api/events', { method: 'DELETE' });
+    fetchEvents();
+  } catch(err) {
+    alert('Failed to clear events: ' + err.message);
+  }
+}
 
 // Tab switcher (Desktop + Mobile)
 function switchTab(tab) {

@@ -1,16 +1,28 @@
 import os
+import tempfile
 import unittest
 
 
 class DashboardSmokeTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        # Redirect auth config to a temp dir so tests never touch production credentials
+        cls._tmp_dir = tempfile.mkdtemp(prefix="makasna_test_")
+        os.environ["MAKASNA_AUTH_CONFIG_OVERRIDE"] = os.path.join(cls._tmp_dir, "auth_config.json")
         os.environ.setdefault("SECRET_KEY", "test-only-secret")
         os.environ.setdefault("DASHBOARD_USER", "test-admin")
         os.environ.setdefault("DASHBOARD_PASS", "test-password")
-        from app import app
-        cls.app = app
-        cls.client = app.test_client()
+        import app as app_module
+        # Point the module's AUTH_CONFIG_FILE at the temp path
+        app_module.AUTH_CONFIG_FILE = os.path.join(cls._tmp_dir, "auth_config.json")
+        cls.app = app_module.app
+        cls.client = app_module.app.test_client()
+
+    @classmethod
+    def tearDownClass(cls):
+        import shutil
+        shutil.rmtree(cls._tmp_dir, ignore_errors=True)
+        os.environ.pop("MAKASNA_AUTH_CONFIG_OVERRIDE", None)
 
     def test_login_page_is_available(self):
         response = self.client.get("/login")
