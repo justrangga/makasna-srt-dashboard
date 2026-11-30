@@ -3873,12 +3873,13 @@ function routeWizardBuildSummary() {
   const target = document.getElementById('route-wizard-summary');
   if (!target) return;
   const value = id => (document.getElementById(id)?.value || '—');
+  const primaryTarget = document.getElementById('rf-p-addr').value || document.getElementById('rf-p-url').value || document.getElementById('rf-p-rtmp-key').value || 'Configured source';
   const destinations = Array.from(document.querySelectorAll('#destinations-container .dest-card')).map((card, i) => {
     const label = card.querySelector('[name="dest_label"]')?.value || 'Output ' + (i + 1);
     const type = card.querySelector('[name="dest_type"]')?.selectedOptions[0]?.textContent || 'Unknown';
     return '<div class="route-wizard-summary-row"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(type) + '</b></div>';
   }).join('');
-  target.innerHTML = '<div class="route-wizard-summary-card"><h4>Route</h4><strong>' + escapeHtml(value('rf-name')) + '</strong><small>Failover policy: ' + escapeHtml(value('rf-policy')) + '</small></div><div class="route-wizard-summary-card"><h4>Primary Input</h4><strong>' + escapeHtml(document.getElementById('rf-p-type').selectedOptions[0].textContent) + '</strong><small>' + escapeHtml(value('rf-p-addr') || value('rf-p-url') || value('rf-p-rtmp-key')) + '</small></div><div class="route-wizard-summary-card"><h4>Secondary / Failover</h4><strong>' + (document.getElementById('rf-s-enabled').checked ? 'Enabled' : 'Disabled') + '</strong><small>' + escapeHtml(document.getElementById('rf-s-type').selectedOptions[0].textContent) + '</small></div><div class="route-wizard-summary-card"><h4>Destinations (' + document.querySelectorAll('#destinations-container .dest-card').length + ')</h4>' + (destinations || '<small>No destination configured</small>') + '</div>';
+  target.innerHTML = '<div class="route-wizard-summary-card"><h4>Route</h4><strong>' + escapeHtml(value('rf-name')) + '</strong><small>Failover policy: ' + escapeHtml(value('rf-policy')) + '</small></div><div class="route-wizard-summary-card"><h4>Primary Input</h4><strong>' + escapeHtml(document.getElementById('rf-p-type').selectedOptions[0].textContent) + '</strong><small>' + escapeHtml(primaryTarget) + '</small></div><div class="route-wizard-summary-card"><h4>Secondary / Failover</h4><strong>' + (document.getElementById('rf-s-enabled').checked ? 'Enabled' : 'Disabled') + '</strong><small>' + escapeHtml(document.getElementById('rf-s-type').selectedOptions[0].textContent) + '</small></div><div class="route-wizard-summary-card"><h4>Destinations (' + document.querySelectorAll('#destinations-container .dest-card').length + ')</h4>' + (destinations || '<small>No destination configured</small>') + '</div>';
 }
 
 function closeRouteModal() {
