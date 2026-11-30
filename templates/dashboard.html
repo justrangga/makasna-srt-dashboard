@@ -1427,6 +1427,19 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
  .mk-header-actions{height:auto;margin-left:auto;gap:10px;flex-wrap:wrap}
 }
 
+
+/* SRT connection event toasts */
+#srt-connection-toast-stack{position:fixed;left:276px;bottom:22px;z-index:9999;display:flex;flex-direction:column;gap:9px;width:min(380px,calc(100vw - 300px));pointer-events:none}
+.srt-connection-toast{display:flex;align-items:center;gap:11px;min-height:64px;padding:12px 13px;background:#121515;border:1px solid #3d4542;border-left:3px solid #64dc75;border-radius:9px;box-shadow:0 12px 35px #000a;color:#eee;pointer-events:auto;animation:srtToastIn .2s ease-out;transition:opacity .25s,transform .25s}
+.srt-connection-toast.is-disconnected{border-left-color:#e36b6b}
+.srt-connection-toast.is-leaving{opacity:0;transform:translateX(-12px)}
+.srt-toast-state{width:9px;height:9px;flex:none;border-radius:50%;background:#64dc75;box-shadow:0 0 9px #64dc7555}
+.srt-connection-toast.is-disconnected .srt-toast-state{background:#e36b6b;box-shadow:0 0 9px #e36b6b55}
+.srt-toast-copy{min-width:0;flex:1}.srt-toast-copy strong{display:block;font:600 12px/1.35 Inter,sans-serif}.srt-toast-copy span{display:block;margin-top:3px;color:#aeb5b2;font:10px/1.4 'JetBrains Mono',monospace;overflow-wrap:anywhere}
+.srt-connection-toast button{border:0;background:transparent;color:#aaa;font-size:18px;cursor:pointer;padding:2px 5px}
+@keyframes srtToastIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
+@media(max-width:700px){#srt-connection-toast-stack{left:76px;bottom:14px;width:calc(100vw - 90px)}}
+
 </style>
   <link rel="stylesheet" href="/static/routes-topology.css">
 </head>
@@ -2549,6 +2562,46 @@ function updateSrtTabUI() {
   }
 }
 
+let srtConnectionSnapshot = null;
+let srtToastSequence = 0;
+function showSrtConnectionToast(kind, connected, item) {
+  let host = document.getElementById('srt-connection-toast-stack');
+  if (!host) {
+    host = document.createElement('div');
+    host.id = 'srt-connection-toast-stack';
+    host.setAttribute('aria-live','polite');
+    host.setAttribute('aria-atomic','false');
+    document.body.appendChild(host);
+  }
+  const stream = String(item.stream_id || item.name || 'Unknown stream');
+  const endpoint = String(item.remote_addr || item.remote_address || '');
+  const title = kind + (connected ? ' connected' : ' disconnected');
+  const card = document.createElement('div');
+  card.className = 'srt-connection-toast ' + (connected ? 'is-connected' : 'is-disconnected');
+  card.innerHTML = '<span class="srt-toast-state"></span><div class="srt-toast-copy"><strong></strong><span></span></div><button type="button" aria-label="Dismiss notification">×</button>';
+  card.querySelector('strong').textContent = title;
+  card.querySelector('.srt-toast-copy span').textContent = stream + (endpoint ? ' · ' + endpoint : '');
+  card.querySelector('button').addEventListener('click',()=>card.remove());
+  host.appendChild(card);
+  const id = ++srtToastSequence;
+  card.dataset.toastId = String(id);
+  window.setTimeout(()=>{const current=document.querySelector('[data-toast-id="'+id+'"]');if(current){current.classList.add('is-leaving');window.setTimeout(()=>current.remove(),250);}},30000);
+}
+function updateSrtConnectionNotifications(publishers, readers) {
+  const current = {
+    publishers: new Map(publishers.map(x=>[String(x.stream_id||'')+'|'+String(x.remote_addr||''),x])),
+    readers: new Map(readers.map(x=>[String(x.stream_id||'')+'|'+String(x.remote_addr||''),x]))
+  };
+  if (srtConnectionSnapshot) {
+    [['Publisher','publishers'],['Listener','readers']].forEach(([label,key])=>{
+      const previous=srtConnectionSnapshot[key],next=current[key];
+      next.forEach((item,id)=>{if(!previous.has(id))showSrtConnectionToast(label,true,item);});
+      previous.forEach((item,id)=>{if(!next.has(id))showSrtConnectionToast(label,false,item);});
+    });
+  }
+  srtConnectionSnapshot=current;
+}
+
 async function pollInboundSrt() {
   try {
     const d = await api('/api/srt/inbound');
@@ -2558,6 +2611,7 @@ async function pollInboundSrt() {
     serverHostName = SERVER_PUBLIC_IP;
     const publishers = d.publishers || [];
     const readers = d.readers || [];
+    updateSrtConnectionNotifications(publishers, readers);
     latestInboundPublishers = publishers;
     latestInboundReaders = readers;
     setOverviewText('ov-publishers', publishers.length);
