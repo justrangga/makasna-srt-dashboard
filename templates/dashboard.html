@@ -1261,7 +1261,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 <div class="app-shell">
   <!-- Desktop Sidebar -->
   <aside class="sidebar">
-    <div class="nav-item active" id="side-routes" onclick="switchTab('routes')">
+    <div class="nav-item active" id="side-overview" onclick="switchTab(&quot;overview&quot;)"><span>Overview</span></div><div class="nav-item" id="side-routes" onclick="switchTab('routes')">
       <span>Routes</span>
     </div>
     <div class="nav-item" id="side-events" onclick="switchTab('events')">
@@ -1274,6 +1274,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 
   <!-- Main Workspace -->
   <main class="workspace">
+    <div id="view-overview"><div class="page-header"><div class="page-title"><h1>Control Center</h1><p>Broadcast infrastructure at a glance.</p></div></div><div class="overview-kpis"><div class="overview-kpi"><span>ROUTES</span><strong>—</strong><small>Configured routes</small></div><div class="overview-kpi"><span>SRT PUBLISHERS</span><strong>—</strong><small>Incoming sources</small></div><div class="overview-kpi"><span>ACTIVE LISTENERS</span><strong>—</strong><small>Connected receivers</small></div><div class="overview-kpi"><span>GATEWAY</span><strong>READY</strong><small>Application interface loaded</small></div></div><div class="overview-grid"><section class="overview-panel"><h2>Routes Workspace</h2><p>Manage sources, fan-out, and failover.</p><div class="overview-actions"><button class="overview-action" onclick="switchTab(&quot;routes&quot;)">Open Routes</button><button class="overview-action secondary" onclick="switchTab(&quot;events&quot;)">Event Log</button></div></section><section class="overview-panel"><h2>System Shortcuts</h2><p>Gateway controls.</p><div class="overview-actions"><button class="overview-action secondary" onclick="openSrtPortModal()">Settings</button></div></section></div></div>
     <!-- VIEW 1: Routes -->
     <div id="view-routes">
       <div class="page-header">
@@ -1463,7 +1464,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 
 <!-- Mobile Bottom Navigation Bar -->
 <nav class="bottom-nav">
-  <div class="bottom-nav-item active" id="bnav-routes" onclick="switchTab('routes')">
+  <div class="bottom-nav-item active" id="bnav-overview" onclick="switchTab(&quot;overview&quot;)"><span>Overview</span></div><div class="bottom-nav-item" id="bnav-routes" onclick="switchTab('routes')">
     <svg class="bottom-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H12"/></svg>
     <span>Routes</span>
   </div>
@@ -4372,27 +4373,11 @@ async function handleRouteFormSubmit(e) {
 function switchTab(tab) {
   document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.bottom-nav-item').forEach(el => el.classList.remove('active'));
-
-  const viewRoutes = document.getElementById('view-routes');
-  const viewEvents = document.getElementById('view-events');
-
-  if (viewRoutes) viewRoutes.style.display = 'none';
-  if (viewEvents) viewEvents.style.display = 'none';
-
-  if (tab === 'routes') {
-    const s = document.getElementById('side-routes');
-    if (s) s.classList.add('active');
-    const b = document.getElementById('bnav-routes');
-    if (b) b.classList.add('active');
-    if (viewRoutes) viewRoutes.style.display = 'block';
-  } else if (tab === 'events') {
-    const s = document.getElementById('side-events');
-    if (s) s.classList.add('active');
-    const b = document.getElementById('bnav-events');
-    if (b) b.classList.add('active');
-    if (viewEvents) viewEvents.style.display = 'block';
-    fetchEvents();
-  }
+  ['overview','routes','events'].forEach(name => { const view = document.getElementById('view-' + name); if (view) view.style.display = 'none'; });
+  const side = document.getElementById('side-' + tab); if (side) side.classList.add('active');
+  const bottom = document.getElementById('bnav-' + tab); if (bottom) bottom.classList.add('active');
+  const target = document.getElementById('view-' + tab); if (target) target.style.display = 'block';
+  if (tab === 'events') fetchEvents();
 }
 
 // Global SRT Port Modal
