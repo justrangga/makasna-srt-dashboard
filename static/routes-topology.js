@@ -22,7 +22,7 @@ function init(){
  </div>
  <div class="rt-list-layout" id="rt-list-layout"></div>
  <section class="rt-add-destination"><div class="rt-add-copy"><strong>＋ &nbsp;Add Destination</strong><small>Distribute this route to multiple outputs</small></div><div class="rt-destination-types">
- ${[['SRT','SRT','srt_caller'],['▶','RTMP','rtmp'],['▱','HLS','srt_listener'],['•••','DASH','srt_listener'],['◉','RTP','srt_listener'],['▱','UDP','srt_listener'],['RIST','RIST','srt_caller'],['ZIXI','ZIXI','srt_caller'],['NDI','NDI','srt_caller'],['☁','WHIP','rtmp'],['▤','File','srt_listener'],['•••','Other','srt_caller']].map(([icon,label,type])=>`<button type="button" data-dest-type="${type}" data-dest-label="${label}"><b>${icon}</b><span>${label}</span></button>`).join('')}
+ ${[['SRT','SRT Caller','srt_caller'],['▶','RTMP Push','rtmp'],['◉','SRT Listener','srt_listener'],['▱','SRT Local','srt_local']].map(([icon,label,type])=>`<button type="button" data-dest-type="${type}" data-dest-label="${label}"><b>${icon}</b><span>${label}</span></button>`).join('')}
  </div></section>`;
  const table=filter.nextElementSibling,mobile=table?.nextElementSibling;
  filter.insertAdjacentElement('afterend',shell);
@@ -88,7 +88,7 @@ function setMode(next){mode=next;$('rt-topology-layout').style.display=mode==='t
 function fit(){scale=1;tx=0;ty=0;draw();}
 function quickDestination(type,label){
  window.openAddRouteModal();
- setTimeout(()=>{const c=$('destinations-container');if(!c)return;c.innerHTML='';window.destinationCount=0;window.addDestinationRow({label:label+' Output',type:type});if(window.updateDestinationsEmptyState)window.updateDestinationsEmptyState();if(window.routeWizardRender)window.routeWizardRender();},0);
+ setTimeout(()=>{const c=$('destinations-container');if(!c)return;c.innerHTML='';if(window.resetDestinationsForQuickAdd)window.resetDestinationsForQuickAdd();window.addDestinationRow({label:label+' Output',type:type});if(window.updateDestinationsEmptyState)window.updateDestinationsEmptyState();if(window.routeWizardRender)window.routeWizardRender();},0);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 setInterval(render,4000);
