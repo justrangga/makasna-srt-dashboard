@@ -2215,7 +2215,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         </div>
       </div>
 
-      <!-- Tab Buttons: Pengirim vs Penerima -->
+      <!-- Tab Buttons: Sender vs Receiver -->
       <div class="modal-tab-group" style="display:flex; gap:8px; border-bottom:1px solid var(--border); padding-bottom:8px; flex-wrap:wrap;">
         <button type="button" id="btn-tab-sender" class="btn-primary" style="font-size:12px; flex:1; min-width:180px; justify-content:center; padding:8px 12px;" onclick="switchEndpointTab('sender')">
           1. Ingest / Sender (OBS / vMix)
@@ -2225,7 +2225,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         </button>
       </div>
 
-      <!-- SECTION 1: PENGIRIM (PUBLISHER / SENDER) -->
+      <!-- SECTION 1: PUBLISHER / SENDER -->
       <div id="ep-section-sender" style="display:flex; flex-direction:column; gap:12px;">
         <!-- Card 1: OBS Studio Sender -->
         <div style="background:var(--panel-elevated); border:1px solid var(--border); border-radius:8px; padding:12px 14px;">
@@ -2302,7 +2302,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         </div>
       </div>
 
-      <!-- SECTION 2: PENERIMA (RECEIVER / SUBSCRIBER) -->
+      <!-- SECTION 2: RECEIVER / SUBSCRIBER -->
       <div id="ep-section-receiver" style="display:none; flex-direction:column; gap:12px;">
         <!-- Card 1: vMix / Studio Downstream Receiver SRT Input (Caller Pull) -->
         <div style="background:var(--panel-elevated); border:1px solid rgba(59,130,246,0.35); border-radius:8px; padding:12px 14px;">
@@ -3964,7 +3964,7 @@ function openAddRouteModal() {
   document.getElementById('destinations-container').innerHTML = '';
   destinationCount = 0;
 
-  // Otomatis siapkan 1 output Multi-Destination Fan-out
+  // Automatically prepare 1 Multi-Destination Fan-out output
   const port = getNextAvailableFanoutPort(12105);
   addDestinationRow({
     label: 'Output 1',

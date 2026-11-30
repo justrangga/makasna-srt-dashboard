@@ -124,7 +124,7 @@ make test    # Unit & multi-worker IPC smoke tests
 ## Documentation & Wiki
 
 * **[INSTALL.md](INSTALL.md)** — Server installation, systemd, UFW, updates, and rollback
-* **[PANDUAN.md](PANDUAN.md)** — Day-to-day broadcast operations quick guide
+* **[OPERATIONS_GUIDE.md](OPERATIONS_GUIDE.md)** — Day-to-day broadcast operations quick guide
 * **[Technical Wiki](docs/wiki/Home.md)**:
   * [Architecture & Signal Flow](docs/wiki/Architecture-and-Signal-Flow.md)
   * [Operations & Security](docs/wiki/Operations.md)
