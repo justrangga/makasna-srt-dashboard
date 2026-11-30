@@ -695,7 +695,7 @@
         }
 
         // Other failure -> fallback to HLS
-        showNotice(`WebRTC: ${err.message}. Mengalihkan ke LL-HLS...`, 4000);
+        showNotice(`WebRTC: ${err.message}. Switching to LL-HLS...`, 4000);
         switchEngine('hls');
       }
     }

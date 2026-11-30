@@ -212,26 +212,37 @@ def flush_events_to_disk():
     with events_lock:
         if _events_dirty and _events_cache is not None:
             try:
-                with open(EVENTS_FILE, "w") as f:
+                tmp = EVENTS_FILE + f".tmp.{os.getpid()}"
+                with open(tmp, "w") as f:
                     json.dump(_events_cache, f, indent=2)
+                os.replace(tmp, EVENTS_FILE)
                 _events_dirty = False
             except Exception:
                 pass
 
 
 _routes_cache = None
+_routes_cache_mtime = None
+_routes_lock = threading.Lock()
+
 
 def load_routes():
-    global _routes_cache
-    if _routes_cache is not None:
-        return list(_routes_cache)
-    if os.path.exists(ROUTES_FILE):
-        try:
-            with open(ROUTES_FILE, "r") as f:
-                _routes_cache = json.load(f)
+    global _routes_cache, _routes_cache_mtime
+    with _routes_lock:
+        if os.path.exists(ROUTES_FILE):
+            try:
+                st = os.stat(ROUTES_FILE)
+                mtime = (st.st_mtime_ns, st.st_size)
+                if _routes_cache is not None and _routes_cache_mtime == mtime:
+                    return list(_routes_cache)
+                with open(ROUTES_FILE, "r") as f:
+                    _routes_cache = json.load(f)
+                _routes_cache_mtime = mtime
                 return list(_routes_cache)
-        except Exception:
-            return []
+            except Exception:
+                return list(_routes_cache) if _routes_cache is not None else []
+        _routes_cache = None
+        _routes_cache_mtime = None
     # If legacy forwards.json exists and routes.json doesn't, migrate
     if os.path.exists(LEGACY_FORWARDS_FILE):
         try:
@@ -291,12 +302,18 @@ def load_routes():
 
 
 def save_routes(routes):
-    global _routes_cache
-    _routes_cache = list(routes)
-    tmp = ROUTES_FILE + ".tmp"
-    with open(tmp, "w") as f:
-        json.dump(routes, f, indent=2)
-    os.replace(tmp, ROUTES_FILE)
+    global _routes_cache, _routes_cache_mtime
+    with _routes_lock:
+        tmp = ROUTES_FILE + f".tmp.{os.getpid()}"
+        with open(tmp, "w") as f:
+            json.dump(routes, f, indent=2)
+        os.replace(tmp, ROUTES_FILE)
+        _routes_cache = list(routes)
+        try:
+            st = os.stat(ROUTES_FILE)
+            _routes_cache_mtime = (st.st_mtime_ns, st.st_size)
+        except Exception:
+            _routes_cache_mtime = None
 
 
 def get_route(route_id):
@@ -939,6 +956,7 @@ def supervisor_thread():
 
             for r, src_type in routes_to_start:
                 start_route_process(r, source_type=src_type)
+            routes_to_start.clear()
 
             with active_routes_lock:
                 for rid, info in list(active_routes.items()):

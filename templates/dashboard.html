@@ -1247,7 +1247,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 @media(max-width:850px){.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}}
 
 /* MAKASNA Overview — screenshot-matched monochrome operations console */
-#view-overview.mk-overview{display:block!important;max-width:none;padding:0 0 28px;color:#f5f5f5}
+#view-overview.mk-overview{display:block;max-width:none;padding:0 0 28px;color:#f5f5f5}
 .mk-banner{height:152px;position:relative;overflow:hidden;display:flex;align-items:center;gap:28px;padding:26px 42px;margin:0 0 14px;border:1px solid #343638;border-radius:12px;background:radial-gradient(ellipse at 88% 55%,#33383c 0,#171a1d 22%,transparent 48%),linear-gradient(110deg,#1b1d1f,#08090a 68%,#161819)}
 .mk-banner:before,.mk-banner:after{content:"";position:absolute;right:7%;top:-115px;width:390px;height:390px;border:1px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 42px #ffffff05,0 0 0 78px #ffffff03}
 .mk-banner:after{right:2%;top:-85px;width:330px;height:330px;border-style:dotted;opacity:.55}
@@ -1436,7 +1436,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
         </section>
         <section class="mk-panel mk-network">
           <header class="mk-panel-head"><h2>⌁ &nbsp;Network Traffic</h2><div class="mk-legend"><span><i></i> RX (Ingest)</span><span><i></i> TX (Egress)</span></div></header>
-          <div class="mk-chart-wrap"><div class="mk-chart-y"><span>Mbps</span><span>—</span><span>—</span><span>0</span></div><svg id="ov-network-chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Live RX and TX network traffic chart"><path class="mk-chart-grid" d="M0 20H600 M0 57H600 M0 94H600 M0 130H600"/><path id="ov-rx-area" class="mk-rx-area" d=""/><path id="ov-rx-line" class="mk-rx-line" d=""/><path id="ov-tx-area" class="mk-tx-area" d=""/><path id="ov-tx-line" class="mk-tx-line" d=""/></svg></div>
+          <div class="mk-chart-wrap"><div class="mk-chart-y"><span>Mbps</span><span id="ov-chart-y-max">—</span><span id="ov-chart-y-mid">—</span><span>0</span></div><svg id="ov-network-chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Live RX and TX network traffic chart"><path class="mk-chart-grid" d="M0 20H600 M0 57H600 M0 94H600 M0 130H600"/><path id="ov-rx-area" class="mk-rx-area" d=""/><path id="ov-rx-line" class="mk-rx-line" d=""/><path id="ov-tx-area" class="mk-tx-area" d=""/><path id="ov-tx-line" class="mk-tx-line" d=""/></svg></div>
           <div class="mk-chart-times"><span id="ov-chart-time-start">Waiting for samples</span><span id="ov-chart-time-end">—</span></div>
         </section>
       </div>
@@ -1649,7 +1649,10 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 
 <!-- Mobile Bottom Navigation Bar -->
 <nav class="bottom-nav">
-  <div class="bottom-nav-item active" id="bnav-overview" onclick="switchTab(&quot;overview&quot;)"><span>Overview</span></div><div class="bottom-nav-item" id="bnav-routes" onclick="switchTab('routes')">
+  <div class="bottom-nav-item active" id="bnav-overview" onclick="switchTab('overview')">
+    <svg class="bottom-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+    <span>Overview</span>
+  </div><div class="bottom-nav-item" id="bnav-routes" onclick="switchTab('routes')">
     <svg class="bottom-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H12"/></svg>
     <span>Routes</span>
   </div>
@@ -2370,6 +2373,10 @@ function setOverviewRing(id,value){
 function renderOverviewNetwork(){
   const values=overviewNetSamples.slice(-36); if(values.length<2)return;
   const max=Math.max(1,...values.flatMap(v=>[v.rx,v.tx]))*1.12;
+  const fmtTick=v=>v>=10?Math.round(v)+'M':v.toFixed(1)+'M';
+  const yMax=document.getElementById('ov-chart-y-max'),yMid=document.getElementById('ov-chart-y-mid');
+  if(yMax)yMax.textContent=fmtTick(max);
+  if(yMid)yMid.textContent=fmtTick(max/2);
   const line=(key)=>values.map((v,i)=>[i*600/(values.length-1),130-(v[key]/max)*118]);
   const path=(pts)=>pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
   for(const [key,prefix] of [['rx','ov-rx'],['tx','ov-tx']]){
@@ -2387,9 +2394,9 @@ function renderOverviewConnections(){
   if(!list?.length){body.innerHTML='<tr><td colspan="6" class="mk-empty">No active '+(overviewConnectionTab==='publishers'?'publishers':'listeners')+'.</td></tr>';return;}
   body.innerHTML=list.slice(0,6).map((item,i)=>{
     const name=escapeHtml(String(item.stream_id||item.streamid||item.name||item.id||'SRT connection'));
-    const bitrate=item.receive_rate_mbps??item.bitrate_mbps??item.rx_mbps??item.mbps;
+    const bitrate=item.mbps_rate??(overviewConnectionTab==='publishers'?item.mbps_rx:item.mbps_tx)??item.receive_rate_mbps??item.bitrate_mbps??item.rx_mbps??item.mbps;
     const rtt=item.rtt_ms??item.rtt;
-    const loss=item.packet_loss_percent??item.loss_percent??item.loss;
+    const loss=item.loss_pct??item.packet_loss_percent??item.loss_percent??item.loss;
     const health=String(item.health||'').toLowerCase();
     const dot=health==='degraded'||health==='unhealthy'?'#e9c34e':'#8ddc59';
     return '<tr><td>'+(i+1)+'</td><td><span class="mk-connection-dot" style="background:'+dot+'"></span>'+name+'</td><td>'+(overviewConnectionTab==='publishers'?'Publisher':'Listener')+'</td><td>'+(bitrate==null?'—':escapeHtml(String(bitrate))+' Mbps')+'</td><td>'+(rtt==null?'—':escapeHtml(String(rtt))+' ms')+'</td><td>'+(loss==null?'—':escapeHtml(String(loss))+(String(loss).includes('%')?'':'%'))+'</td></tr>';
@@ -4018,10 +4025,14 @@ function routeWizardValidate(step) {
   if (step === 1) {
     const type = document.getElementById('rf-p-type').value;
     const required = type === 'direct_url' ? document.getElementById('rf-p-url') : type === 'rtmp_server' ? document.getElementById('rf-p-rtmp-key') : document.getElementById('rf-p-addr');
-    if (required && !required.value.trim()) {
-      required.focus();
-      required.reportValidity();
-      return false;
+    if (required) {
+      required.required = true;
+      if (!required.value.trim()) {
+        required.value = '';
+        required.focus();
+        required.reportValidity();
+        return false;
+      }
     }
   }
   if (step === 3 && !document.querySelectorAll('#destinations-container .dest-card').length) {
@@ -4058,6 +4069,13 @@ function handleSourceTypeChange(type) {
   const srtBox = document.getElementById('rf-p-mode-srt');
   const directBox = document.getElementById('rf-p-mode-direct');
   const rtmpBox = document.getElementById('rf-p-mode-rtmp');
+  const addr = document.getElementById('rf-p-addr');
+  const url = document.getElementById('rf-p-url');
+  const rtmpKey = document.getElementById('rf-p-rtmp-key');
+
+  if (addr) addr.required = (type === 'srt_caller');
+  if (url) url.required = (type === 'direct_url');
+  if (rtmpKey) rtmpKey.required = (type === 'rtmp_server');
 
   if (srtBox) srtBox.style.display = (type === 'srt_caller') ? 'flex' : 'none';
   if (directBox) directBox.style.display = (type === 'direct_url') ? 'flex' : 'none';
@@ -4222,9 +4240,9 @@ function updateDedicatedListenerDisplay(inputEl, id) {
 
   if (badgeEl) {
     if (port === 12105) {
-      badgeEl.innerHTML = '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);">⚡ HUB MULTI-CLIENT (SLS TV POOL) &mdash; Puluhan Decoder Simultan</span>';
+      badgeEl.innerHTML = '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);">⚡ HUB MULTI-CLIENT (SLS TV POOL) &mdash; Multiple Simultaneous Decoders</span>';
     } else {
-      badgeEl.innerHTML = '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);">🔒 SINGLE RECEIVER (1:1 DEDICATED) &mdash; Hanya 1 Decoder Khusus</span>';
+      badgeEl.innerHTML = '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);">🔒 SINGLE RECEIVER (1:1 DEDICATED) &mdash; Single Dedicated Decoder Only</span>';
     }
   }
 
@@ -4288,7 +4306,7 @@ function addDestinationRow(data = {}) {
   const achannels = data.audio_channel_map || 'all';
 
   let srtAddr = data.address || '';
-  let srtPort = data.port || 9000;
+  let srtPort = data.port || (type === 'srt_listener' ? getNextAvailableFanoutPort(12105) : 9000);
   let srtSid = data.stream_id || '';
   let srtLat = data.latency || 200;
   let srtPass = data.passphrase || '';
@@ -4350,9 +4368,9 @@ function addDestinationRow(data = {}) {
       <div class="form-group" style="flex:1;">
         <label style="font-weight:700; color:var(--text-bright);">Protocol</label>
         <select class="form-control" name="dest_type" onchange="handleDestTypeChange(this, ${destinationCount})" style="font-weight:600;">
-          <option value="srt_caller" ${type==='srt_caller'?'selected':''}>1. SRT Caller (Push ke IP Luar)</option>
+          <option value="srt_caller" ${type==='srt_caller'?'selected':''}>1. SRT Caller (Push to Remote IP)</option>
           <option value="rtmp" ${type==='rtmp'?'selected':''}>2. RTMP Push</option>
-          <option value="srt_listener" ${type==='srt_listener'?'selected':''}>3. SRT Listener / Egress Port (Port 12105 = Multi-Client SLS Hub | Port Lain = Single)</option>
+          <option value="srt_listener" ${type==='srt_listener'?'selected':''}>3. SRT Listener / Egress Port (Port 12105 = Multi-Client SLS Hub | Other Ports = Single)</option>
           <option value="srt_local" ${type==='srt_local'?'selected':''}>4. Direct SRT Local (Port 8890 Multi-Stream)</option>
         </select>
       </div>
@@ -4404,37 +4422,37 @@ function addDestinationRow(data = {}) {
       </div>
     </div>
 
-    <!-- 3. SRT Dedicated Port (Pull Tanpa Stream ID) -->
+    <!-- 3. SRT Dedicated Port (Pull Without Stream ID) -->
     <div id="dest-fields-srt-listener-${destinationCount}" class="dest-proto-fields" style="display:${type==='srt_listener'?'flex':'none'}; flex-direction:column; gap:12px; background:rgba(168,85,247,0.04); border:1px solid rgba(168,85,247,0.25); border-radius:6px; padding:12px; margin-bottom:12px;">
-      <!-- Baris 1: Kotak Port -->
+      <!-- Row 1: Port input -->
       <div class="form-group" style="margin:0;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
           <label style="color:#c084fc; font-weight:700; margin:0;">Egress Listener Port (UDP)</label>
           <span class="dest-listener-badge-${destinationCount}">
             ${parseInt(type==='srt_listener' ? srtPort : (12104 + destinationCount)) === 12105 
-              ? '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);">⚡ HUB MULTI-CLIENT (SLS TV POOL) &mdash; Puluhan Decoder Simultan</span>' 
-              : '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);">🔒 SINGLE RECEIVER (1:1 DEDICATED) &mdash; Hanya 1 Decoder Khusus</span>'}
+              ? '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);">⚡ HUB MULTI-CLIENT (SLS TV POOL) &mdash; Multiple Simultaneous Decoders</span>' 
+              : '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);">🔒 SINGLE RECEIVER (1:1 DEDICATED) &mdash; Single Dedicated Decoder Only</span>'}
           </span>
         </div>
         <input type="number" class="form-control" name="dest_srt_listener_port" placeholder="12105" value="${type==='srt_listener' ? srtPort : (12104 + destinationCount)}" oninput="updateDedicatedListenerDisplay(this, ${destinationCount})">
         
-        <!-- Kotak Keterangan Port: SLS vs Single -->
+        <!-- Port Selection Guide: SLS vs Single -->
         <div style="margin-top:8px; padding:10px 12px; background:rgba(0,0,0,0.4); border-radius:6px; border:1px solid rgba(192,132,252,0.2); font-size:11.5px; line-height:1.6;">
           <div style="color:#e2e8f0; font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-            <span>📋 KETERANGAN PEMILIHAN PORT (PULL TANPA STREAM ID):</span>
+            <span>📋 PORT SELECTION GUIDE (PULL WITHOUT STREAM ID):</span>
           </div>
           <div style="margin-bottom:6px;">
             <b style="color:#34d399;">• Port 12105 (SLS Hub Multi-Client TV Pool):</b>
             <span style="color:var(--text-dim);"> Powered by SRT Live Server (SLS). <b>Dozens of decoders / TV stations can pull simultaneously</b> without a Stream ID. Ideal for public TV pooling.</span>
           </div>
           <div>
-            <b style="color:#fbbf24;">• Port 12106, 12107, dst (Single Dedicated 1:1):</b>
+            <b style="color:#fbbf24;">• Port 12106, 12107, etc. (Single Dedicated 1:1):</b>
             <span style="color:var(--text-dim);"> Isolated point-to-point listener. <b>Only 1 dedicated decoder</b> on this port (a second decoder will be rejected if it connects to the same port).</span>
           </div>
         </div>
       </div>
 
-      <!-- Baris 2: Kotak Passphrase lalu Kotak Latensi -->
+      <!-- Row 2: Passphrase and Latency -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         <div class="form-group" style="margin:0;">
           <label>Passphrase (AES - Optional)</label>
@@ -4448,12 +4466,12 @@ function addDestinationRow(data = {}) {
 
       <!-- Receiver Pull Box -->
       <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(168,85,247,0.3); border-radius:6px; padding:10px 12px; font-size:11.5px; font-family:'JetBrains Mono', monospace; line-height:1.7;">
-        <div style="color:#c084fc; font-weight:700; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Receiver Pull Parameters (Tanpa Stream ID):</div>
+        <div style="color:#c084fc; font-weight:700; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Receiver Pull Parameters (No Stream ID Required):</div>
         <div style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:6px 14px; margin-bottom:8px;">
           <div><span style="color:var(--text-dim);">Server IP:</span> <b style="color:#fff;">${SERVER_PUBLIC_IP}</b></div>
           <div><span style="color:var(--text-dim);">Port:</span> <b class="dest-listener-port-val-${destinationCount}" style="color:#c084fc;">${type==='srt_listener' ? srtPort : (12104 + destinationCount)}</b></div>
           <div><span style="color:var(--text-dim);">Mode:</span> <b style="color:#fff;">Caller</b></div>
-          <div><span style="color:var(--text-dim);">Stream ID:</span> <b style="color:var(--text-dim);">(None / Tidak Perlu)</b></div>
+          <div><span style="color:var(--text-dim);">Stream ID:</span> <b style="color:var(--text-dim);">(None Required)</b></div>
         </div>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(0,0,0,0.5); padding:6px 10px; border-radius:4px; border:1px solid rgba(255,255,255,0.07);">
           <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">
@@ -4488,7 +4506,7 @@ function addDestinationRow(data = {}) {
 
       <!-- Receiver Pull Box -->
       <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(16,185,129,0.3); border-radius:6px; padding:10px 12px; font-size:11.5px; font-family:'JetBrains Mono', monospace; line-height:1.7;">
-        <div style="color:#10b981; font-weight:700; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Receiver Pull Parameters (Diberikan ke Penerima):</div>
+        <div style="color:#10b981; font-weight:700; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Receiver Pull Parameters (Share with Receiver):</div>
         <div style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:6px 14px; margin-bottom:8px;">
           <div><span style="color:var(--text-dim);">Server IP:</span> <b style="color:#fff;">${SERVER_PUBLIC_IP}</b></div>
           <div><span style="color:var(--text-dim);">Port:</span> <b style="color:#fff;">8890</b></div>
