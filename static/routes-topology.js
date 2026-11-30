@@ -1,101 +1,95 @@
-(function () {
-  'use strict';
-  const $ = (id) => document.getElementById(id);
-  let mode = 'topology', selected = null, scale = 1, tx = 0, ty = 0, dragging = false, dragStart = null;
-  function endpoint(src) {
-    if (!src) return 'Source unavailable';
-    return [String(src.type || 'INPUT').toUpperCase(), src.port || src.stream_id || src.url || '—'].filter(Boolean).join(' · ');
-  }
-  function init() {
-    const filter = document.querySelector('#view-routes .filter-bar');
-    if (!filter || $('routes-workspace')) return;
-    const shell = document.createElement('section');
-    shell.id = 'routes-workspace';
-    shell.innerHTML = `
-      <div class="rt-toolbar">
-        <div class="rt-summary" id="rt-summary"></div>
-        <div class="rt-tools">
-          <div class="rt-switch" role="group" aria-label="Route view">
-            <button type="button" data-mode="topology" class="active">Topology</button>
-            <button type="button" data-mode="list">List View</button>
-          </div>
-          <button type="button" class="rt-tool-btn" id="rt-fit">Fit topology</button>
-          <button type="button" class="rt-tool-btn" id="rt-reset">Reset</button>
-        </div>
-      </div>
-      <div class="rt-topology-layout" id="rt-topology-layout">
-        <div class="rt-canvas-wrap">
-          <div class="rt-canvas-head"><span>ROUTE SIGNAL FLOW</span><span>Scroll to zoom · Drag to pan · Select a route for details</span></div>
-          <div class="rt-canvas" id="rt-canvas"><svg id="rt-svg" role="img" aria-label="Route topology"></svg></div>
-        </div>
-        <aside class="rt-inspector" id="rt-inspector"><div class="rt-inspector-empty">Select a route node to inspect its signal path.</div></aside>
-      </div>
-      <div class="rt-list-layout" id="rt-list-layout"></div>`;
-    // Capture the existing route table/cards before inserting the workspace.
-    // Otherwise filter.nextElementSibling would point to shell itself and moving
-    // that node into #rt-list-layout would create a DOM hierarchy cycle.
-    const table = filter.nextElementSibling;
-    const mobile = table && table.nextElementSibling;
-    filter.insertAdjacentElement('afterend', shell);
-    if (table) $('rt-list-layout').appendChild(table);
-    if (mobile) $('rt-list-layout').appendChild(mobile);
-    filter.classList.add('rt-filter-bar');
-    shell.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => setMode(btn.dataset.mode)));
-    $('rt-fit').addEventListener('click', fit);
-    $('rt-reset').addEventListener('click', () => { scale=1; tx=0; ty=0; draw(); });
-    const canvas = $('rt-canvas');
-    canvas.addEventListener('wheel', e => { e.preventDefault(); const old=scale; scale=Math.max(.55,Math.min(1.8,scale*(e.deltaY<0?1.08:.92))); const rect=canvas.getBoundingClientRect(); const x=e.clientX-rect.left,y=e.clientY-rect.top; tx=x-(x-tx)*(scale/old); ty=y-(y-ty)*(scale/old); draw(); }, {passive:false});
-    canvas.addEventListener('pointerdown', e => { if(e.target.closest('.rt-node')) return; dragging=true; dragStart={x:e.clientX-tx,y:e.clientY-ty}; canvas.setPointerCapture(e.pointerId); });
-    canvas.addEventListener('pointermove', e => { if(!dragging)return; tx=e.clientX-dragStart.x; ty=e.clientY-dragStart.y; draw(); });
-    canvas.addEventListener('pointerup', () => dragging=false);
-    const original = window.renderRoutes;
-    if (typeof original === 'function') window.renderRoutes = function(){ original(); render(); };
-    render();
-  }
-  function routes(){ return Array.isArray(window.currentRoutes) ? window.currentRoutes : []; }
-  function render(){
-    if(!$('routes-workspace')) return;
-    const rs=routes(), running=rs.filter(r=>r.running).length;
-    $('rt-summary').innerHTML = [['TOTAL',rs.length],['RUNNING',running],['STOPPED',rs.length-running]].map(([k,v])=>`<div class="rt-stat"><span>${k}</span><b>${v}</b></div>`).join('');
-    draw();
-    if(selected){ const r=rs.find(x=>x.id===selected); if(r) inspector(r); else selected=null; }
-  }
-  function draw(){
-    const svg=$('rt-svg'); if(!svg)return;
-    const rs=routes(), width=Math.max(900,Math.min(1800,rs.length*360+260)), rowH=150, height=Math.max(320,rs.length*rowH+70);
-    svg.setAttribute('viewBox',`0 0 ${width} ${height}`); svg.setAttribute('width',width); svg.setAttribute('height',height);
-    const parts=[`<g transform="translate(${tx} ${ty}) scale(${scale})">`];
-    rs.forEach((r,i)=>{
-      const y=48+i*rowH, sourceX=30, routeX=width*.39, destX=width*.72;
-      const primary=endpoint(r.primary_source), dests=Array.isArray(r.destinations)?r.destinations:[];
-      const active=r.running?'running':'stopped', sec=r.secondary_source&&r.secondary_source.enabled;
-      const node=(x,yy,w,h,cls,title,sub)=>`<rect x="${x}" y="${yy}" width="${w}" height="${h}" rx="9" class="${cls}"/><text x="${x+13}" y="${yy+25}" class="rt-node-title">${esc(title)}</text><text x="${x+13}" y="${yy+46}" class="rt-node-sub">${esc(sub)}</text>`;
-      parts.push(`<g class="rt-route-row"><path class="rt-edge" d="M ${sourceX+190} ${y+34} C ${sourceX+240} ${y+34},${routeX-55} ${y+34},${routeX} ${y+34}"/><path class="rt-edge" d="M ${routeX+190} ${y+34} C ${routeX+245} ${y+34},${destX-55} ${y+34},${destX} ${y+34}"/>`);
-      parts.push(node(sourceX,y,190,68,'rt-node rt-source', 'INPUT',primary));
-      parts.push(node(routeX,y,190,68,`rt-node rt-core ${active}`,r.name||r.id,`${active.toUpperCase()} · ${String(r.current_active_source||'primary').toUpperCase()}`));
-      parts.push(node(destX,y,Math.max(190,width-destX-25),68,'rt-node rt-dest',`${dests.length} OUTPUTS`,dests.map(d=>String(d.label||d.type||'Output')).slice(0,3).join(' / ')||'No destinations'));
-      if(sec) parts.push(`<text x="${sourceX}" y="${y+88}" class="rt-node-sub">SECONDARY · ${esc(endpoint(r.secondary_source))}</text>`);
-      parts.push(`<rect x="${routeX-4}" y="${y-4}" width="198" height="76" rx="12" class="rt-hit" data-route="${esc(r.id)}"/><text x="${sourceX}" y="${y+110}" class="rt-row-meta">ID: ${esc(r.id)}</text></g>`);
-    });
-    parts.push('</g>'); svg.innerHTML=parts.join('');
-    svg.querySelectorAll('.rt-hit').forEach(el=>el.addEventListener('click',()=>{selected=el.dataset.route; const r=routes().find(x=>x.id===selected); if(r)inspector(r); }));
-    $('rt-canvas').style.minHeight=Math.min(650,height*scale+40)+'px';
-  }
-  function inspector(r){
-    $('rt-inspector').innerHTML=`<div class="rt-inspector-head"><span>ROUTE INSPECTOR</span><b class="${r.running?'is-running':'is-stopped'}">${r.running?'RUNNING':'STOPPED'}</b></div>
-      <h3>${esc(r.name||r.id)}</h3><div class="rt-id">${esc(r.id)}</div>
-      <div class="rt-detail"><label>PRIMARY INPUT</label><strong>${esc(endpoint(r.primary_source))}</strong></div>
-      ${r.secondary_source&&r.secondary_source.enabled?`<div class="rt-detail"><label>SECONDARY INPUT</label><strong>${esc(endpoint(r.secondary_source))}</strong></div>`:''}
-      <div class="rt-detail"><label>FAILOVER POLICY</label><strong>${esc(r.failover_policy||'—')}</strong></div>
-      <div class="rt-detail"><label>DESTINATIONS (${(r.destinations||[]).length})</label><strong>${(r.destinations||[]).map(d=>esc(d.label||d.type||'Output')).join('<br>')||'None configured'}</strong></div>
-      <div class="rt-detail"><label>RECEIVE RATE / RTT</label><strong>${r.stats?esc(r.stats.receive_rate_mbps??'—')+' Mbps · '+esc(r.stats.rtt_ms??'—')+' ms':'—'}</strong></div>
-      <div class="rt-actions"><button data-action="inspect">Inspect telemetry</button><button data-action="edit">Edit route</button></div>`;
-    $('rt-inspector').querySelector('[data-action="inspect"]').onclick=()=>window.inspectRoute(r.id);
-    $('rt-inspector').querySelector('[data-action="edit"]').onclick=()=>window.editRoute(r.id);
-  }
-  function setMode(next){mode=next; $('rt-topology-layout').style.display=mode==='topology'?'grid':'none'; $('rt-list-layout').style.display=mode==='list'?'block':'none'; document.querySelectorAll('.rt-switch button').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode)); }
-  function fit(){scale=1;tx=0;ty=0;draw();}
-  function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-  setInterval(render,4000);
+(function(){
+'use strict';
+const $=id=>document.getElementById(id);
+let mode='topology',selected=null,scale=1,tx=0,ty=0,dragging=false,dragStart=null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const routes=()=>Array.isArray(window.currentRoutes)?window.currentRoutes:[];
+function endpoint(src){if(!src)return'Input unavailable';return [String(src.type||'INPUT').replaceAll('_',' ').toUpperCase(),src.address||src.port||src.stream_id||src.url||'—'].filter(Boolean).join(' · ');}
+function init(){
+ const view=$('view-routes'),filter=view?.querySelector('.filter-bar');if(!filter||$('routes-workspace'))return;
+ const monitor=filter.previousElementSibling;
+ const shell=document.createElement('section');shell.id='routes-workspace';
+ shell.innerHTML=`
+ <div class="rt-kpis" id="rt-kpis"></div>
+ <div class="rt-toolbar">
+  <div class="rt-view-switch"><button type="button" data-mode="topology" class="active">♧ &nbsp;Topology</button><button type="button" data-mode="list">▦ &nbsp;List</button></div>
+  <div class="rt-filters"></div>
+  <button class="rt-create" type="button" onclick="openAddRouteModal()">＋ &nbsp;Create Route</button>
+ </div>
+ <div class="rt-topology-layout" id="rt-topology-layout">
+  <section class="rt-canvas-wrap"><header class="rt-canvas-head"><div><strong>⚯ &nbsp;Broadcast Routing Topology</strong><small id="rt-canvas-subtitle">Live route and destination map</small></div><div class="rt-canvas-tools"><button type="button" id="rt-fit" title="Fit topology">⛶</button><button type="button" id="rt-reset" title="Reset view">⌗</button><button type="button" id="rt-zoom-in">＋</button><button type="button" id="rt-zoom-out">−</button></div></header><div class="rt-canvas" id="rt-canvas"><svg id="rt-svg" role="img" aria-label="Broadcast routing topology"></svg></div></section>
+  <aside class="rt-inspector" id="rt-inspector"><div class="rt-inspector-empty">Select a route to inspect details.</div></aside>
+ </div>
+ <div class="rt-list-layout" id="rt-list-layout"></div>
+ <section class="rt-add-destination"><div class="rt-add-copy"><strong>＋ &nbsp;Add Destination</strong><small>Distribute this route to multiple outputs</small></div><div class="rt-destination-types">
+ ${[['SRT','SRT','srt_caller'],['▶','RTMP','rtmp'],['▱','HLS','srt_listener'],['•••','DASH','srt_listener'],['◉','RTP','srt_listener'],['▱','UDP','srt_listener'],['RIST','RIST','srt_caller'],['ZIXI','ZIXI','srt_caller'],['NDI','NDI','srt_caller'],['☁','WHIP','rtmp'],['▤','File','srt_listener'],['•••','Other','srt_caller']].map(([icon,label,type])=>`<button type="button" data-dest-type="${type}" data-dest-label="${label}"><b>${icon}</b><span>${label}</span></button>`).join('')}
+ </div></section>`;
+ const table=filter.nextElementSibling,mobile=table?.nextElementSibling;
+ filter.insertAdjacentElement('afterend',shell);
+ shell.querySelector('.rt-filters').appendChild(filter);
+ if(table)$('rt-list-layout').appendChild(table);
+ if(mobile)$('rt-list-layout').appendChild(mobile);
+ if(monitor){monitor.classList.add('rt-live-monitor');shell.insertAdjacentElement('afterend',monitor);}
+ filter.classList.add('rt-filter-bar');
+ shell.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.mode)));
+ $('rt-fit').onclick=fit;$('rt-reset').onclick=()=>{scale=1;tx=0;ty=0;draw();};
+ $('rt-zoom-in').onclick=()=>zoom(1.12);$('rt-zoom-out').onclick=()=>zoom(.89);
+ const canvas=$('rt-canvas');
+ canvas.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.08:.92,e.clientX,e.clientY);},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(e.target.closest('.rt-hit'))return;dragging=true;dragStart={x:e.clientX-tx,y:e.clientY-ty};canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{if(dragging){tx=e.clientX-dragStart.x;ty=e.clientY-dragStart.y;draw();}});
+ canvas.addEventListener('pointerup',()=>dragging=false);canvas.addEventListener('pointercancel',()=>dragging=false);
+ shell.querySelectorAll('[data-dest-type]').forEach(b=>b.addEventListener('click',()=>quickDestination(b.dataset.destType,b.dataset.destLabel)));
+ const original=window.renderRoutes;if(typeof original==='function')window.renderRoutes=function(){original();render();};
+ render();
+}
+function zoom(f,x,y){const c=$('rt-canvas');if(!c)return;const old=scale;scale=Math.max(.55,Math.min(1.8,scale*f));if(x!=null){const r=c.getBoundingClientRect(),px=x-r.left,py=y-r.top;tx=px-(px-tx)*(scale/old);ty=py-(py-ty)*(scale/old);}draw();}
+function render(){
+ if(!$('routes-workspace'))return;const rs=routes(),running=rs.filter(r=>r.running).length,stopped=rs.length-running;
+ const warning=rs.filter(r=>/warning|degrad/i.test(String(r.health||r.status||r.state||''))).length;
+ const destinations=rs.reduce((n,r)=>n+(Array.isArray(r.destinations)?r.destinations.length:0),0);
+ $('rt-kpis').innerHTML=[
+ ['♧','Total Routes',rs.length,'neutral'],['▷','Running',running,'green'],['⚠','Warning',warning,'amber'],['⊗','Error / Offline',stopped,'red'],['▱','Total Destinations',destinations,'neutral']
+ ].map(([ic,label,val,tone])=>`<article class="rt-kpi"><b>${ic}</b><div><span>${label}</span><strong>${val}</strong></div><i class="${tone}"></i></article>`).join('');
+ $('rt-canvas-subtitle').textContent=rs.length+' Routes · '+destinations+' Destinations';
+ if(!selected||!rs.some(r=>String(r.id)===String(selected)))selected=rs[0]?.id||null;
+ draw();if(selected){const r=rs.find(x=>String(x.id)===String(selected));if(r)inspector(r);}
+}
+function draw(){
+ const svg=$('rt-svg');if(!svg)return;const rs=routes(),r=rs.find(x=>String(x.id)===String(selected));
+ const width=980,height=500;svg.setAttribute('viewBox',`0 0 ${width} ${height}`);svg.setAttribute('width','100%');svg.setAttribute('height','100%');
+ if(!r){svg.innerHTML='<text x="490" y="245" text-anchor="middle" class="rt-empty-text">No routes configured. Create a route to build the topology.</text>';return;}
+ const sources=[{label:'Primary',src:r.primary_source,active:(r.current_active_source||'primary')==='primary'},...(r.secondary_source?.enabled?[{label:'Secondary',src:r.secondary_source,active:(r.current_active_source||'primary')==='secondary'}]:[])];
+ const dests=Array.isArray(r.destinations)?r.destinations:[];
+ const ys=dests.map((d,i)=>88+i*(dests.length>1?330/(dests.length-1):0));
+ const routeY=250,sourceX=26,routeX=326,destX=690;
+ const parts=[`<g transform="translate(${tx} ${ty}) scale(${scale})">`];
+ parts.push('<rect x="18" y="30" width="180" height="30" rx="15" class="rt-group-pill"/><text x="108" y="50" text-anchor="middle" class="rt-group-label">INPUT SOURCES ('+sources.length+')</text>');
+ parts.push('<rect x="690" y="30" width="240" height="30" rx="15" class="rt-group-pill"/><text x="810" y="50" text-anchor="middle" class="rt-group-label">DESTINATIONS ('+dests.length+')</text>');
+ sources.forEach((s,i)=>{const y=sources.length===1?routeY-35:routeY-72+i*145;parts.push(`<path d="M 218 ${y+37} C 265 ${y+37},280 ${routeY+70},326 ${routeY+70}" class="rt-edge ${s.active?'active':''}"/><rect x="${sourceX}" y="${y}" width="192" height="74" rx="10" class="rt-node rt-source ${s.active?'active':''}"/><text x="48" y="${y+28}" class="rt-node-title">${esc(s.label)} · ${esc(s.src?.type||'Input').toUpperCase()}</text><text x="48" y="${y+49}" class="rt-node-sub">${esc(endpoint(s.src))}</text><circle cx="35" cy="${y+37}" r="5" class="rt-node-dot"/>`);});
+ parts.push(`<rect x="326" y="180" width="245" height="140" rx="15" class="rt-node rt-core ${r.running?'running':'stopped'}"/><circle cx="367" cy="225" r="19" class="rt-core-icon"/><text x="367" y="231" text-anchor="middle" class="rt-node-title">♧</text><text x="400" y="215" class="rt-node-sub">ROUTE ${esc(r.id)}</text><text x="400" y="244" class="rt-core-title">${esc(r.name||r.id)}</text><rect x="400" y="260" width="94" height="23" rx="12" class="rt-status-pill ${r.running?'running':'stopped'}"/><text x="447" y="276" text-anchor="middle" class="rt-status-text">${r.running?'● RUNNING':'○ STOPPED'}</text><text x="400" y="301" class="rt-node-sub">Active: ${esc(r.current_active_source||'primary')}</text><rect x="322" y="176" width="253" height="148" rx="18" class="rt-hit" data-route="${esc(r.id)}"/>`);
+ dests.forEach((d,i)=>{const y=ys[i]||88,label=d.label||d.type||'Output',type=String(d.type||'').replaceAll('_',' ').toUpperCase();parts.push(`<path d="M 571 250 C 630 250,635 ${y+22},690 ${y+22}" class="rt-edge active"/><rect x="690" y="${y}" width="240" height="46" rx="9" class="rt-node rt-dest"/><text x="707" y="${y+19}" class="rt-node-title">${esc(type)}</text><text x="707" y="${y+35}" class="rt-node-sub">${esc(label)}</text><circle cx="912" cy="${y+23}" r="4" class="rt-node-dot"/>`);});
+ parts.push('</g>');svg.innerHTML=parts.join('');
+ svg.querySelectorAll('.rt-hit').forEach(el=>el.addEventListener('click',()=>{selected=el.dataset.route;render();}));
+}
+function inspector(r){
+ const status=r.running?'RUNNING':'STOPPED',dests=r.destinations||[];
+ $('rt-inspector').innerHTML=`<header class="rt-inspector-head"><strong>♧ &nbsp;Route Detail</strong><span>ROUTE ${esc(String(r.id).slice(0,8))}</span></header><div class="rt-inspector-main"><small>ROUTE ${esc(r.id)}</small><h3>${esc(r.name||r.id)}</h3><b class="rt-state ${r.running?'running':'stopped'}">● ${status}</b><div class="rt-actions"><button data-action="toggle">${r.running?'■ Stop':'▷ Start'}</button><button data-action="edit">✎ Edit</button><button data-action="more">••• More⌄</button></div></div>
+ <section class="rt-detail"><h4>ⓘ &nbsp;General</h4><dl><dt>Route ID</dt><dd>${esc(r.id)}</dd><dt>Name</dt><dd>${esc(r.name||'—')}</dd><dt>Status</dt><dd>${status}</dd><dt>Created</dt><dd>${esc(r.created_at||r.created||'—')}</dd></dl></section>
+ <section class="rt-detail"><h4>♧ &nbsp;Input &amp; Failover</h4><dl><dt>Primary</dt><dd>${esc(endpoint(r.primary_source))}</dd><dt>Secondary</dt><dd>${r.secondary_source?.enabled?esc(endpoint(r.secondary_source)):'Disabled'}</dd><dt>Failover</dt><dd>${esc(r.failover_policy||'—')}</dd></dl></section>
+ <section class="rt-detail"><h4>▱ &nbsp;Destinations (${dests.length})</h4><div class="rt-destination-list">${dests.map(d=>`<div><span>●</span>${esc(d.label||d.type||'Output')}<small>${esc(String(d.type||'').toUpperCase())}</small></div>`).join('')||'<em>No destinations configured</em>'}</div></section>
+ <section class="rt-detail"><h4>⌁ &nbsp;Telemetry (Live)</h4><dl><dt>Bitrate</dt><dd>${r.stats?.receive_rate_mbps!=null?esc(r.stats.receive_rate_mbps)+' Mbps':'—'}</dd><dt>RTT</dt><dd>${r.stats?.rtt_ms!=null?esc(r.stats.rtt_ms)+' ms':'—'}</dd><dt>Packet Loss</dt><dd>${r.stats?.packet_loss_percent!=null?esc(r.stats.packet_loss_percent)+'%':'—'}</dd></dl><button class="rt-inspect-btn" data-action="inspect">Open Full Telemetry →</button></section>`;
+ $('rt-inspector').querySelector('[data-action="toggle"]').onclick=()=>r.running?window.stopRoute(r.id):window.startRoute(r.id);
+ $('rt-inspector').querySelector('[data-action="edit"]').onclick=()=>window.editRoute(r.id);
+ $('rt-inspector').querySelector('[data-action="inspect"]').onclick=()=>window.inspectRoute(r.id);
+ $('rt-inspector').querySelector('[data-action="more"]').onclick=()=>{const ok=confirm('Clone this route? Choose OK to clone, Cancel to close.');if(ok&&window.cloneRoute)window.cloneRoute(r.id);};
+}
+function setMode(next){mode=next;$('rt-topology-layout').style.display=mode==='topology'?'grid':'none';$('rt-list-layout').style.display=mode==='list'?'block':'none';document.querySelectorAll('#routes-workspace [data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));}
+function fit(){scale=1;tx=0;ty=0;draw();}
+function quickDestination(type,label){
+ window.openAddRouteModal();
+ setTimeout(()=>{const c=$('destinations-container');if(!c)return;c.innerHTML='';window.destinationCount=0;window.addDestinationRow({label:label+' Output',type:type});if(window.updateDestinationsEmptyState)window.updateDestinationsEmptyState();if(window.routeWizardRender)window.routeWizardRender();},0);
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+setInterval(render,4000);
 })();
