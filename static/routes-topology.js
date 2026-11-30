@@ -31,9 +31,12 @@
         <aside class="rt-inspector" id="rt-inspector"><div class="rt-inspector-empty">Select a route node to inspect its signal path.</div></aside>
       </div>
       <div class="rt-list-layout" id="rt-list-layout"></div>`;
-    filter.insertAdjacentElement('afterend', shell);
+    // Capture the existing route table/cards before inserting the workspace.
+    // Otherwise filter.nextElementSibling would point to shell itself and moving
+    // that node into #rt-list-layout would create a DOM hierarchy cycle.
     const table = filter.nextElementSibling;
     const mobile = table && table.nextElementSibling;
+    filter.insertAdjacentElement('afterend', shell);
     if (table) $('rt-list-layout').appendChild(table);
     if (mobile) $('rt-list-layout').appendChild(mobile);
     filter.classList.add('rt-filter-bar');
