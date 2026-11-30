@@ -3768,6 +3768,117 @@ function editRoute(id) {
   document.getElementById('modal-route').classList.remove('hidden');
 }
 
+
+let routeWizardStep = 0;
+const routeWizardLabels = ['General', 'Input Source', 'Failover', 'Destinations', 'Review'];
+
+function initRouteWizard() {
+  const body = document.querySelector('#modal-route .modal-body');
+  if (!body || body.dataset.wizardReady) return;
+  const nodes = Array.from(body.children);
+  const general = nodes.find(n => n.classList.contains('form-row'));
+  const primary = nodes.find(n => n.querySelector && n.querySelector('#rf-p-type'));
+  const secondary = nodes.find(n => n.querySelector && n.querySelector('#rf-s-enabled'));
+  const destinations = nodes.find(n => n.querySelector && n.querySelector('#destinations-container'));
+  if (!general || !primary || !secondary || !destinations) return;
+
+  const nav = document.createElement('div');
+  nav.className = 'route-wizard-steps';
+  nav.id = 'route-wizard-steps';
+  const panels = document.createElement('div');
+  panels.className = 'route-wizard-panels';
+  const groups = [general, primary, secondary, destinations];
+  groups.forEach((node, index) => {
+    const panel = document.createElement('section');
+    panel.className = 'route-wizard-panel';
+    panel.dataset.step = String(index);
+    panel.appendChild(node);
+    panels.appendChild(panel);
+  });
+  const review = document.createElement('section');
+  review.className = 'route-wizard-panel';
+  review.dataset.step = '4';
+  review.innerHTML = '<div class="route-wizard-review"><div class="route-wizard-review-head"><span class="route-wizard-kicker">FINAL CHECK</span><h3>Review Route Configuration</h3><p>Periksa semua input dan output sebelum menyimpan route.</p></div><div id="route-wizard-summary"></div></div>';
+  panels.appendChild(review);
+
+  const hidden = nodes.find(n => n.id === 'rf-id');
+  body.innerHTML = '';
+  if (hidden) body.appendChild(hidden);
+  body.append(nav, panels);
+
+  const footer = document.querySelector('#modal-route .modal-footer');
+  if (footer) {
+    footer.innerHTML = '<button type="button" class="btn-icon" id="route-wizard-cancel" onclick="closeRouteModal()">Cancel</button><div class="route-wizard-actions"><button type="button" class="btn-icon" id="route-wizard-prev" onclick="routeWizardGo(-1)">Previous</button><button type="button" class="btn-primary" id="route-wizard-next" onclick="routeWizardGo(1)">Next Step →</button><button type="submit" class="btn-primary" id="route-wizard-submit">Save &amp; Start Route</button></div>';
+  }
+  routeWizardRender();
+  body.dataset.wizardReady = '1';
+}
+
+function routeWizardRender() {
+  const nav = document.getElementById('route-wizard-steps');
+  if (!nav) return;
+  nav.innerHTML = routeWizardLabels.map((label, i) => '<button type="button" class="route-wizard-step ' + (i === routeWizardStep ? 'active' : i < routeWizardStep ? 'complete' : '') + '" onclick="routeWizardJump(' + i + ')"><span>' + (i + 1) + '</span><b>' + label + '</b></button>').join('');
+  document.querySelectorAll('.route-wizard-panel').forEach(panel => {
+    panel.classList.toggle('active', Number(panel.dataset.step) === routeWizardStep);
+  });
+  const prev = document.getElementById('route-wizard-prev');
+  const next = document.getElementById('route-wizard-next');
+  const submit = document.getElementById('route-wizard-submit');
+  if (prev) prev.disabled = routeWizardStep === 0;
+  if (next) next.style.display = routeWizardStep === 4 ? 'none' : 'inline-flex';
+  if (submit) submit.style.display = routeWizardStep === 4 ? 'inline-flex' : 'none';
+  if (routeWizardStep === 4) routeWizardBuildSummary();
+}
+
+function routeWizardJump(step) {
+  if (step < 0 || step > 4) return;
+  if (step > routeWizardStep && !routeWizardValidate(routeWizardStep)) return;
+  routeWizardStep = step;
+  routeWizardRender();
+  const body = document.querySelector('#modal-route .modal-body');
+  if (body) body.scrollTop = 0;
+}
+
+function routeWizardGo(delta) {
+  routeWizardJump(routeWizardStep + delta);
+}
+
+function routeWizardValidate(step) {
+  if (step === 0) {
+    const name = document.getElementById('rf-name');
+    if (!name || !name.value.trim()) {
+      if (name) { name.focus(); name.reportValidity(); }
+      return false;
+    }
+  }
+  if (step === 1) {
+    const type = document.getElementById('rf-p-type').value;
+    const required = type === 'direct_url' ? document.getElementById('rf-p-url') : type === 'rtmp_server' ? document.getElementById('rf-p-rtmp-key') : document.getElementById('rf-p-addr');
+    if (required && !required.value.trim()) {
+      required.focus();
+      required.reportValidity();
+      return false;
+    }
+  }
+  if (step === 3 && !document.querySelectorAll('#destinations-container .dest-card').length) {
+    alert('Tambahkan minimal satu destination sebelum melanjutkan.');
+    return false;
+  }
+  return true;
+}
+
+function routeWizardBuildSummary() {
+  const target = document.getElementById('route-wizard-summary');
+  if (!target) return;
+  const value = id => (document.getElementById(id)?.value || '—');
+  const destinations = Array.from(document.querySelectorAll('#destinations-container .dest-card')).map((card, i) => {
+    const label = card.querySelector('[name="dest_label"]')?.value || 'Output ' + (i + 1);
+    const type = card.querySelector('[name="dest_type"]')?.selectedOptions[0]?.textContent || 'Unknown';
+    return '<div class="route-wizard-summary-row"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(type) + '</b></div>';
+  }).join('');
+  target.innerHTML = '<div class="route-wizard-summary-card"><h4>Route</h4><strong>' + escapeHtml(value('rf-name')) + '</strong><small>Failover policy: ' + escapeHtml(value('rf-policy')) + '</small></div><div class="route-wizard-summary-card"><h4>Primary Input</h4><strong>' + escapeHtml(document.getElementById('rf-p-type').selectedOptions[0].textContent) + '</strong><small>' + escapeHtml(value('rf-p-addr') || value('rf-p-url') || value('rf-p-rtmp-key')) + '</small></div><div class="route-wizard-summary-card"><h4>Secondary / Failover</h4><strong>' + (document.getElementById('rf-s-enabled').checked ? 'Enabled' : 'Disabled') + '</strong><small>' + escapeHtml(document.getElementById('rf-s-type').selectedOptions[0].textContent) + '</small></div><div class="route-wizard-summary-card"><h4>Destinations (' + document.querySelectorAll('#destinations-container .dest-card').length + ')</h4>' + (destinations || '<small>No destination configured</small>') + '</div>';
+}
+
 function closeRouteModal() {
   document.getElementById('modal-route').classList.add('hidden');
 }
@@ -4606,12 +4717,47 @@ async function saveSrtPort() {
   } catch(e) { alert(e.message); }
 }
 
+// Initialize the route creation/editing wizard after the modal markup is available.
+initRouteWizard();
+
 function escapeHtml(str) {
   const div = document.createElement('div');
   div.textContent = str || '';
   return div.innerHTML;
 }
 </script>
+
+<style>
+#modal-route .modal-card{width:min(1120px,96vw);max-height:92vh;display:flex;flex-direction:column}
+#modal-route .modal-body{overflow:auto;min-height:0}
+.route-wizard-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:12px 18px;border-bottom:1px solid var(--border);background:rgba(255,255,255,.018)}
+.route-wizard-step{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--muted);cursor:pointer;text-align:left}
+.route-wizard-step span{display:grid;place-items:center;flex:0 0 26px;height:26px;border:1px solid var(--border);border-radius:50%;font:600 11px 'JetBrains Mono'}
+.route-wizard-step b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.route-wizard-step.active{color:var(--text-bright);border-color:var(--cyan);background:rgba(0,229,255,.07)}
+.route-wizard-step.active span,.route-wizard-step.complete span{background:var(--cyan);border-color:var(--cyan);color:#061016}
+.route-wizard-step.complete{color:var(--text-bright)}
+.route-wizard-panel{display:none}
+.route-wizard-panel.active{display:block;animation:routeWizardIn .18s ease-out}
+@keyframes routeWizardIn{from{opacity:.55;transform:translateY(4px)}to{opacity:1;transform:none}}
+.route-wizard-panel>div{margin-bottom:0}
+.route-wizard-review{display:grid;gap:12px}
+.route-wizard-review-head{padding:4px 2px 10px}
+.route-wizard-kicker{font:700 10px 'JetBrains Mono';letter-spacing:.14em;color:var(--cyan)}
+.route-wizard-review-head h3{margin:7px 0;font-size:20px;color:var(--text-bright)}
+.route-wizard-review-head p{margin:0;color:var(--muted);font-size:12px}
+.route-wizard-summary-card{padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--panel-elevated)}
+.route-wizard-summary-card h4{margin:0 0 8px;font-size:11px;text-transform:uppercase;color:var(--muted);letter-spacing:.08em}
+.route-wizard-summary-card strong{display:block;color:var(--text-bright);font-size:14px}
+.route-wizard-summary-card small{display:block;color:var(--muted);font-size:11px;margin-top:5px;overflow-wrap:anywhere}
+.route-wizard-summary-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--border);font-size:12px}
+.route-wizard-summary-row b{color:var(--cyan);text-align:right}
+.route-wizard-actions{display:flex;gap:8px;margin-left:auto}
+#route-wizard-prev:disabled{opacity:.35;cursor:not-allowed}
+#modal-route .modal-footer{display:flex;align-items:center;gap:8px}
+@media(max-width:700px){.route-wizard-steps{grid-template-columns:repeat(5,minmax(62px,1fr));overflow-x:auto;padding:10px}.route-wizard-step{justify-content:center;padding:8px 5px}.route-wizard-step b{display:none}.route-wizard-actions{gap:6px}.route-wizard-actions button{padding:8px 10px;font-size:11px}}
+</style>
+
 <script src="/static/routes-topology.js"></script>
 </body>
 </html>
