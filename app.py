@@ -1327,8 +1327,8 @@ def supervisor_thread():
 
                     info["stats"] = stats
 
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.exception(f"Supervisor loop error: {exc}")
 
         # Flush deferred start queue (failover, switchback, restart after crash)
         for r, src_type in routes_to_start:
@@ -1468,10 +1468,6 @@ def ensure_supervisor_leader():
             logger.info(f"Supervisor leader started on worker PID {os.getpid()}")
             return True
         return False
-
-
-# Start background threads (single-leader election via file lock)
-ensure_supervisor_leader()
 
 
 # =========================================================================
@@ -2896,6 +2892,10 @@ def cleanup_all():
                 os.unlink(_SUPERVISOR_SOCK_PATH)
         except Exception:
             pass
+
+
+# Start background threads after all module globals & routes are initialized
+ensure_supervisor_leader()
 
 
 if __name__ == "__main__":
