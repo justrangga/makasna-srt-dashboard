@@ -2487,10 +2487,10 @@ async function pollSystemStats() {
     const d = await api('/api/system/stats');
     if (d.ok) {
       const s = d.stats;
-      document.getElementById('hdr-cpu').textContent = `${s.cpu}%`;
-      document.getElementById('hdr-ram').textContent = `${s.ram_percent}%`;
-      document.getElementById('hdr-net').textContent = `↓ ${s.rx_mbps.toFixed(2)} / ↑ ${s.tx_mbps.toFixed(2)} Mbps`;
-      document.getElementById('hdr-active-routes').textContent = `${s.active_routes} / ${s.total_routes}`;
+      setOverviewText('hdr-cpu', `${s.cpu}%`);
+      setOverviewText('hdr-ram', `${s.ram_percent}%`);
+      setOverviewText('hdr-net', `↓ ${s.rx_mbps.toFixed(2)} / ↑ ${s.tx_mbps.toFixed(2)} Mbps`);
+      setOverviewText('hdr-active-routes', `${s.active_routes} / ${s.total_routes}`);
       setOverviewText('ov-cpu', `${s.cpu}%`);
       setOverviewText('ov-ram', `${s.ram_percent}%`);
       setOverviewText('ov-rx', `${Number(s.rx_mbps).toFixed(2)} Mbps`);

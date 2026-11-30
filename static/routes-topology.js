@@ -33,11 +33,11 @@ function init(){
   <button class="rt-create" type="button" onclick="openAddRouteModal()">Create Route</button>
  </div>
  <div class="rt-topology-layout" id="rt-topology-layout">
-  <section class="rt-canvas-wrap"><header class="rt-canvas-head"><div><strong>Broadcast Routing Topology</strong><small id="rt-canvas-subtitle">Live route and destination map</small></div><div class="rt-canvas-tools"><button type="button" id="rt-fit" title="Fit topology">⛶</button><button type="button" id="rt-reset" title="Reset view">⌗</button><button type="button" id="rt-zoom-in"></button><button type="button" id="rt-zoom-out">−</button></div></header><div class="rt-canvas" id="rt-canvas"><svg id="rt-svg" role="img" aria-label="Broadcast routing topology"></svg></div></section>
+  <section class="rt-canvas-wrap"><header class="rt-canvas-head"><div><strong>Broadcast Routing Topology</strong><small id="rt-canvas-subtitle">Live route and destination map</small></div><div class="rt-canvas-tools"><button type="button" id="rt-fit" title="Fit topology">⛶</button><button type="button" id="rt-reset" title="Reset view">⌗</button><button type="button" id="rt-zoom-in" title="Zoom in">+</button><button type="button" id="rt-zoom-out" title="Zoom out">−</button></div></header><div class="rt-canvas" id="rt-canvas"><svg id="rt-svg" role="img" aria-label="Broadcast routing topology"></svg></div></section>
   <aside class="rt-inspector" id="rt-inspector"><div class="rt-inspector-empty">Select a route to inspect details.</div></aside>
  </div>
  <div class="rt-list-layout" id="rt-list-layout"></div>
-;
+ `;
  const table=filter.nextElementSibling,mobile=table?.nextElementSibling;
  filter.insertAdjacentElement('afterend',shell);
  shell.querySelector('.rt-filters').appendChild(filter);

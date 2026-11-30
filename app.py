@@ -377,7 +377,8 @@ def get_system_stats():
         "rx_mbps": max(0.0, rx_mbps),
         "tx_mbps": max(0.0, tx_mbps),
         "active_routes": active_count,
-        "total_routes": len(routes)
+        "total_routes": len(routes),
+        "uptime_seconds": max(0, int(now - psutil.boot_time())),
     }
 
 
