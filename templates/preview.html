@@ -274,6 +274,55 @@
       align-items: center;
       gap: 8px;
     }
+
+    /* Confidence monitor / monochrome telemetry layout */
+    body, html { background:#050505; color:#f2f2f2; }
+    .top-bar { background:#0b0b0b; border-bottom:1px solid #262626; padding:9px 18px; }
+    .brand-title { gap:12px; letter-spacing:.04em; }
+    .stream-label { color:#d4d4d4; }
+    .engine-switcher { background:#111; border-color:#303030; border-radius:8px; }
+    .btn-engine { color:#a3a3a3; }
+    .btn-engine.active-webrtc, .btn-engine.active-hls {
+      background:#e5e5e5; color:#090909; border-color:#e5e5e5; box-shadow:none;
+    }
+    .badge-live { background:rgba(16,185,129,.10); border-color:rgba(16,185,129,.3); }
+    .badge-standby { background:rgba(245,158,11,.10); }
+    .badge-error { background:rgba(239,68,68,.10); }
+    .video-viewport { min-height:0; flex:1 1 auto; }
+    .bottom-bar { background:#0b0b0b; border-top:1px solid #262626; }
+    .btn-action { background:#171717; border-color:#343434; color:#ededed; border-radius:7px; }
+    .btn-action:hover { background:#252525; }
+    .tap-btn-circle { background:rgba(255,255,255,.08); border-color:#e5e5e5; color:#fff; box-shadow:none; }
+    .notice-banner { background:rgba(20,20,20,.96); border-color:#777; color:#eee; }
+    .monitor-stats {
+      display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:1px;
+      background:#292929; border-top:1px solid #292929; border-bottom:1px solid #292929;
+      flex:0 0 auto;
+    }
+    .stat-cell { min-width:0; background:#101010; padding:9px 13px; }
+    .stat-label { display:block; color:#858585; font:600 9px 'JetBrains Mono',monospace; letter-spacing:.1em; margin-bottom:5px; }
+    .stat-value { display:block; color:#f3f3f3; font:600 12px 'JetBrains Mono',monospace; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .stats-info { color:#a3a3a3; }
+    .fullscreen-hint { color:#737373; font:10px 'JetBrains Mono',monospace; }
+    @media (max-width:760px) {
+      .top-bar { padding:8px 10px; gap:7px; }
+      .brand-title { flex-wrap:wrap; }
+      .stream-label { max-width:120px; }
+      .monitor-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
+      .stat-cell { padding:8px 10px; }
+      .bottom-bar { padding:8px 10px; }
+      .control-cluster { gap:5px; }
+      .btn-action { padding:7px 9px; font-size:11px; }
+    }
+    @media (max-width:420px) {
+      .monitor-stats { grid-template-columns:repeat(2,minmax(0,1fr)); }
+      .btn-engine { padding:5px 7px; font-size:10px; }
+      .badge-live,.badge-standby,.badge-error { font-size:9px; padding:3px 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot { animation:none; }
+      .btn-action,.btn-engine { transition:none; }
+    }
   </style>
 </head>
 <body>
@@ -327,6 +376,16 @@
     </div>
   </div>
 
+  <!-- Live telemetry: values are read from the active player/transport, unavailable values remain -- -->
+  <section class="monitor-stats" aria-label="Live stream statistics">
+    <div class="stat-cell"><span class="stat-label">ENGINE</span><span class="stat-value" id="stat-engine">WEBRTC</span></div>
+    <div class="stat-cell"><span class="stat-label">RESOLUTION</span><span class="stat-value" id="stat-resolution">—</span></div>
+    <div class="stat-cell"><span class="stat-label">FRAME RATE</span><span class="stat-value" id="stat-fps">—</span></div>
+    <div class="stat-cell"><span class="stat-label">BITRATE</span><span class="stat-value" id="stat-bitrate">—</span></div>
+    <div class="stat-cell"><span class="stat-label">RTT</span><span class="stat-value" id="stat-rtt">—</span></div>
+    <div class="stat-cell"><span class="stat-label">PACKET LOSS</span><span class="stat-value" id="stat-loss">—</span></div>
+  </section>
+
   <!-- Bottom Bar Controls -->
   <div class="bottom-bar">
     <div class="stats-info" id="stats-display">
@@ -363,7 +422,92 @@
     let hlsInstance = null;
     let peerConnection = null;
     let retryTimer = null;
+
     let isUserInteracted = false;
+    let telemetryTimer = null;
+    let previousVideoFrames = null;
+    let previousVideoFrameTime = null;
+    let previousBytesReceived = null;
+    let previousBytesTime = null;
+
+
+
+    function setMetric(id, value) {
+      const node = document.getElementById(id);
+      if (node) node.textContent = value;
+    }
+
+    function updateBasicTelemetry() {
+      setMetric('stat-engine', currentEngine.toUpperCase());
+      const width = video.videoWidth;
+      const height = video.videoHeight;
+      setMetric('stat-resolution', width && height ? `${width}×${height}` : '—');
+
+      if (typeof video.getVideoPlaybackQuality === 'function') {
+        const quality = video.getVideoPlaybackQuality();
+        const now = performance.now();
+        if (previousVideoFrames !== null && previousVideoFrameTime !== null && now > previousVideoFrameTime) {
+          const fps = (quality.totalVideoFrames - previousVideoFrames) * 1000 / (now - previousVideoFrameTime);
+          setMetric('stat-fps', Number.isFinite(fps) ? `${fps.toFixed(1)} FPS` : '—');
+        }
+        previousVideoFrames = quality.totalVideoFrames;
+        previousVideoFrameTime = now;
+      } else {
+        setMetric('stat-fps', '—');
+      }
+    }
+
+    async function updateWebRtcTelemetry() {
+      if (currentEngine !== 'webrtc' || !peerConnection) {
+        setMetric('stat-rtt', '—');
+        setMetric('stat-loss', '—');
+        setMetric('stat-bitrate', '—');
+        return;
+      }
+      try {
+        const reports = await peerConnection.getStats();
+        let inbound = null;
+        let candidatePair = null;
+        reports.forEach(report => {
+          if (report.type === 'inbound-rtp' && report.kind === 'video' && !report.isRemote) inbound = report;
+          if (report.type === 'candidate-pair' && report.state === 'succeeded' && report.nominated) candidatePair = report;
+        });
+        if (candidatePair && Number.isFinite(candidatePair.currentRoundTripTime)) {
+          setMetric('stat-rtt', `${Math.round(candidatePair.currentRoundTripTime * 1000)} ms`);
+        } else setMetric('stat-rtt', '—');
+
+        if (inbound) {
+          const lost = Number(inbound.packetsLost || 0);
+          const received = Number(inbound.packetsReceived || 0);
+          const total = lost + received;
+          setMetric('stat-loss', total > 0 ? `${(lost / total * 100).toFixed(2)}%` : '—');
+          const now = performance.now();
+          if (previousBytesReceived !== null && previousBytesTime !== null && now > previousBytesTime) {
+            const bps = (Number(inbound.bytesReceived || 0) - previousBytesReceived) * 8 * 1000 / (now - previousBytesTime);
+            setMetric('stat-bitrate', Number.isFinite(bps) && bps >= 0 ? `${(bps / 1000000).toFixed(2)} Mbps` : '—');
+          }
+          previousBytesReceived = Number(inbound.bytesReceived || 0);
+          previousBytesTime = now;
+        } else {
+          setMetric('stat-loss', '—');
+          setMetric('stat-bitrate', '—');
+        }
+      } catch (err) {
+        setMetric('stat-rtt', '—');
+        setMetric('stat-loss', '—');
+        setMetric('stat-bitrate', '—');
+      }
+    }
+
+    function startTelemetry() {
+      if (telemetryTimer) clearInterval(telemetryTimer);
+      updateBasicTelemetry();
+      updateWebRtcTelemetry();
+      telemetryTimer = setInterval(() => {
+        updateBasicTelemetry();
+        updateWebRtcTelemetry();
+      }, 1000);
+    }
 
     function goBack() {
       if (window.history.length > 1) {
@@ -696,25 +840,33 @@
 
     function toggleFullscreen(e) {
       if (e) e.stopPropagation();
-      if (!document.fullscreenElement && !document.webkitFullscreenElement) {
-        if (video.requestFullscreen) {
-          video.requestFullscreen();
-        } else if (video.webkitRequestFullscreen) {
-          video.webkitRequestFullscreen();
-        } else if (video.webkitEnterFullscreen) {
-          video.webkitEnterFullscreen();
-        }
+      const isFullscreen = document.fullscreenElement || document.webkitFullscreenElement;
+      if (!isFullscreen) {
+        // Fullscreen the video element itself: browser displays only clean PGM pixels.
+        if (video.requestFullscreen) video.requestFullscreen();
+        else if (video.webkitRequestFullscreen) video.webkitRequestFullscreen();
+        else if (video.webkitEnterFullscreen) video.webkitEnterFullscreen();
       } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen();
-        } else if (document.webkitExitFullscreen) {
-          document.webkitExitFullscreen();
-        }
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
       }
     }
 
+    // Keep the normal monitoring UI out of the fullscreen video surface.
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement === video) {
+        video.controls = false;
+      } else {
+        video.controls = false;
+      }
+    });
+    document.addEventListener('webkitfullscreenchange', () => {
+      video.controls = false;
+    });
+
     // Auto-boot on load: inspect URL query ?engine=hls or ?engine=webrtc
     window.addEventListener('DOMContentLoaded', () => {
+      startTelemetry();
       const params = new URLSearchParams(window.location.search);
       const requestedEngine = params.get('engine');
       if (requestedEngine === 'hls') {
