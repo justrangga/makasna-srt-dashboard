@@ -1308,20 +1308,17 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 .mk-event-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#8ddc59}
 .mk-event-dot.warning{background:#e9c34e}.mk-event-dot.error{background:#e16b6b}
 .mk-view-all{border:0;background:transparent;color:#eee;font-size:11px;cursor:pointer;white-space:nowrap}
-.mk-operation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
-.mk-operation-grid button{min-height:74px;display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #424446;border-radius:9px;background:#111314;color:#eee;text-align:left;cursor:pointer}
-.mk-operation-grid button:hover{background:#222527;border-color:#888}
-.mk-operation-grid button>b{font:25px Arial,sans-serif}
-.mk-operation-grid button span{flex:1;min-width:0}
-.mk-operation-grid button strong,.mk-operation-grid button small{display:block}
-.mk-operation-grid button strong{font-size:12px}
-.mk-operation-grid button small{font-size:9px;color:#aaa;line-height:1.4;margin-top:3px}
-.mk-operation-grid button i{font-style:normal}
+.mk-operation-grid{display:grid;grid-template-columns:1fr;gap:0;padding-top:6px}
+.mk-operation-grid button{min-height:54px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;padding:8px 2px;border:0;border-bottom:1px solid #303333;border-radius:0;background:transparent;color:#eee;text-align:left;cursor:pointer}
+.mk-operation-grid button:last-child{border-bottom:0}
+.mk-operation-grid button:hover{background:#171919;padding-left:9px}
+.mk-operation-grid button strong{font:600 12px/1.3 Inter,sans-serif;color:#f1f1f1}
+.mk-operation-grid button small{font:400 10px/1.35 Inter,sans-serif;color:#999}
 .mk-gateway-status{display:flex;align-items:center;gap:7px;margin-top:13px;padding-top:10px;border-top:1px solid #333;font-size:11px}
 .mk-gateway-status small{margin-left:auto;color:#999;font-size:9px}
-@media(max-width:1250px){.mk-bottom{grid-template-columns:1fr 1fr}.mk-operations{grid-column:1/-1}.mk-operation-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1250px){.mk-bottom{grid-template-columns:1fr 1fr}.mk-operations{grid-column:1/-1}.mk-operation-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.mk-operation-grid button{border-bottom:0;border-right:1px solid #303333;padding:8px 10px}.mk-operation-grid button:last-child{border-right:0}}
 @media(max-width:900px){.mk-banner{height:130px;padding:20px}.mk-banner-brand{min-width:0}.mk-banner-mark{width:82px;height:60px}.mk-banner-brand strong{font-size:25px}.mk-banner-divider{display:none}.mk-banner-copy strong{font-size:12px}.mk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-middle{grid-template-columns:1fr}.mk-bottom{grid-template-columns:1fr}.mk-operations{grid-column:auto}.mk-operation-grid{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:560px){.mk-banner{gap:14px;padding:15px;height:112px}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand{gap:10px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-banner-copy strong{font-size:9px;letter-spacing:.12em}.mk-banner-copy span{font-size:7px;letter-spacing:.06em}.mk-kpis{gap:8px}.mk-kpi{height:94px;padding:12px;gap:8px}.mk-kpi-icon{width:32px;font-size:25px}.mk-kpi label{font-size:10px}.mk-kpi strong{font-size:27px}.mk-bars{display:none}.mk-rings{gap:7px;padding:13px 0}.mk-ring{padding:7px}.mk-ring:before{inset:7px}.mk-ring strong{font-size:16px}.mk-ring label,.mk-ring small{font-size:9px}.mk-panel{padding:12px 10px}.mk-panel-head h2{font-size:12px}.mk-tabs button{font-size:9px;padding:5px}.mk-legend{font-size:8px;gap:7px}.mk-operation-grid{grid-template-columns:1fr 1fr}.mk-gateway-status{flex-wrap:wrap}.mk-gateway-status small{width:100%;margin-left:15px}}
+@media(max-width:560px){.mk-banner{gap:14px;padding:15px;height:112px}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand{gap:10px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-banner-copy strong{font-size:9px;letter-spacing:.12em}.mk-banner-copy span{font-size:7px;letter-spacing:.06em}.mk-kpis{gap:8px}.mk-kpi{height:94px;padding:12px;gap:8px}.mk-kpi-icon{width:32px;font-size:25px}.mk-kpi label{font-size:10px}.mk-kpi strong{font-size:27px}.mk-bars{display:none}.mk-rings{gap:7px;padding:13px 0}.mk-ring{padding:7px}.mk-ring:before{inset:7px}.mk-ring strong{font-size:16px}.mk-ring label,.mk-ring small{font-size:9px}.mk-panel{padding:12px 10px}.mk-panel-head h2{font-size:12px}.mk-tabs button{font-size:9px;padding:5px}.mk-legend{font-size:8px;gap:7px}.mk-operation-grid{grid-template-columns:1fr 1fr}.mk-operation-grid button{border-right:0;border-bottom:1px solid #303333}.mk-gateway-status{flex-wrap:wrap}.mk-gateway-status small{width:100%;margin-left:15px}}
 
 
 /* Proportional overview layout and chart containment */
@@ -1548,9 +1545,9 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         <section class="mk-panel mk-operations">
           <header class="mk-panel-head"><h2>Operations</h2></header>
           <div class="mk-operation-grid">
-            <button onclick="switchTab('routes')"><b>ROUTES</b><span><strong>Routes</strong><small>Manage routing and destinations</small></span><i>→</i></button>
-            <button onclick="switchTab('events')"><b>EVENTS</b><span><strong>Event Log</strong><small>View system activities</small></span><i>→</i></button>
-            <button onclick="openSrtPortModal()"><b>SETUP</b><span><strong>Settings</strong><small>Configure gateway and system</small></span><i>→</i></button>
+            <button type="button" onclick="switchTab('routes')"><strong>Routes</strong><small>Manage routing and destinations</small></button>
+            <button type="button" onclick="switchTab('events')"><strong>Event Log</strong><small>View system activities</small></button>
+            <button type="button" onclick="openSrtPortModal()"><strong>Settings</strong><small>Configure gateway and system</small></button>
           </div>
           <div class="mk-gateway-status"><span class="mk-status-dot"></span><strong>Gateway Online</strong><small id="ov-gateway-uptime">System telemetry connected</small></div>
         </section>
