@@ -2144,6 +2144,8 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
 <script>
 let currentRoutes = [];
+// Expose the existing route cache read-only for the topology renderer.
+Object.defineProperty(window, 'currentRoutes', { configurable: true, get: () => currentRoutes });
 let activeTelemetryRouteId = null;
 let telemTimer = null;
 let hlsInstance = null;
