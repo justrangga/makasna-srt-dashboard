@@ -3767,6 +3767,8 @@ function editRoute(id) {
     }
   }
 
+  routeWizardStep = 0;
+  routeWizardRender();
   document.getElementById('modal-route').classList.remove('hidden');
 }
 
@@ -3800,7 +3802,7 @@ function initRouteWizard() {
   const review = document.createElement('section');
   review.className = 'route-wizard-panel';
   review.dataset.step = '4';
-  review.innerHTML = '<div class="route-wizard-review"><div class="route-wizard-review-head"><span class="route-wizard-kicker">FINAL CHECK</span><h3>Review Route Configuration</h3><p>Periksa semua input dan output sebelum menyimpan route.</p></div><div id="route-wizard-summary"></div></div>';
+  review.innerHTML = '<div class="route-wizard-review"><div class="route-wizard-review-head"><span class="route-wizard-kicker">FINAL CHECK</span><h3>Review Route Configuration</h3><p>Review all input and output configurations before saving the route.</p></div><div id="route-wizard-summary"></div></div>';
   panels.appendChild(review);
 
   const hidden = nodes.find(n => n.id === 'rf-id');
@@ -3863,7 +3865,7 @@ function routeWizardValidate(step) {
     }
   }
   if (step === 3 && !document.querySelectorAll('#destinations-container .dest-card').length) {
-    alert('Tambahkan minimal satu destination sebelum melanjutkan.');
+    alert('Add at least one destination before proceeding.');
     return false;
   }
   return true;
