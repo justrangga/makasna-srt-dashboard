@@ -113,4 +113,4 @@ For installation, updates, and deeper diagnostics, see [INSTALL.md](INSTALL.md) 
 
 ---
 
-*MAKASNA GATEWAY — Proprietary Commercial License (Perpetual, Single Device). Copyright © 2026 Makasna. All Rights Reserved.*
+*MAKASNA GATEWAY — Proprietary Commercial License (Perpetual, Single Device, On-Site Installation). Copyright © 2026 Makasna. All Rights Reserved. Official Contact: admin@makasna.com.*

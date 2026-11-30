@@ -138,5 +138,5 @@ make test    # Unit & multi-worker IPC smoke tests
 
 ## License
 
-**MAKASNA GATEWAY** — Proprietary Commercial License (Perpetual, Single Device).  
-Copyright © 2026 Makasna. All Rights Reserved. See [LICENSE](LICENSE) for full terms.
+**MAKASNA GATEWAY** — Proprietary Commercial License (Perpetual, Single Device, On-Site Installation).  
+Copyright © 2026 Makasna. All Rights Reserved. Official Contact: `admin@makasna.com`. See [LICENSE](LICENSE) for full terms.
