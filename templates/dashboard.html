@@ -1245,6 +1245,84 @@ body,button,input,select,textarea{font-family:'Poppins',sans-serif}
 input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0 0 0 3px rgba(255,255,255,.08)!important}
 .tag,.badge-count{filter:grayscale(1)}
 @media(max-width:850px){.overview-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}}
+
+/* MAKASNA Overview — screenshot-matched monochrome operations console */
+#view-overview.mk-overview{display:block!important;max-width:none;padding:0 0 28px;color:#f5f5f5}
+.mk-banner{height:152px;position:relative;overflow:hidden;display:flex;align-items:center;gap:28px;padding:26px 42px;margin:0 0 14px;border:1px solid #343638;border-radius:12px;background:radial-gradient(ellipse at 88% 55%,#33383c 0,#171a1d 22%,transparent 48%),linear-gradient(110deg,#1b1d1f,#08090a 68%,#161819)}
+.mk-banner:before,.mk-banner:after{content:"";position:absolute;right:7%;top:-115px;width:390px;height:390px;border:1px solid #ffffff22;border-radius:50%;box-shadow:0 0 0 18px #ffffff08,0 0 0 42px #ffffff05,0 0 0 78px #ffffff03}
+.mk-banner:after{right:2%;top:-85px;width:330px;height:330px;border-style:dotted;opacity:.55}
+.mk-banner-brand,.mk-banner-copy,.mk-banner-divider{position:relative;z-index:1}
+.mk-banner-brand{display:flex;align-items:center;gap:15px;min-width:330px}
+.mk-banner-mark{font:800 72px/.8 Poppins,sans-serif;letter-spacing:-.17em;color:#f8f8f8;text-shadow:7px 0 #777}
+.mk-banner-brand strong{display:block;font:800 34px/1 Poppins,sans-serif;letter-spacing:-.05em}
+.mk-banner-brand small{display:block;margin-top:7px;font-size:11px;letter-spacing:.15em}
+.mk-banner-divider{height:54px;width:1px;background:#777}
+.mk-banner-copy strong{display:block;font:700 16px Poppins,sans-serif;letter-spacing:.27em}
+.mk-banner-copy span{display:block;margin-top:7px;color:#b7b7b7;font:10px 'JetBrains Mono',monospace;letter-spacing:.17em}
+.mk-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:14px}
+.mk-kpi{height:118px;position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;padding:18px 22px;border:1px solid #37393b;border-radius:12px;background:linear-gradient(135deg,#242628,#101112 68%,#191b1d);box-shadow:inset 0 -2px #ffffff08}
+.mk-kpi:after{content:"";position:absolute;bottom:-18px;left:0;width:42%;height:5px;background:#eee;border-radius:0 8px 8px 0;box-shadow:0 0 14px #fff5}
+.mk-kpi-icon{font:38px/1 Arial,sans-serif;color:#eee;width:54px;text-align:center}
+.mk-kpi label{display:block;font-size:14px;color:#ddd}
+.mk-kpi strong{display:block;font:700 36px/1.1 Poppins,sans-serif;margin-top:5px}
+.mk-bars{position:absolute;right:18px;bottom:22px;width:90px;height:23px;opacity:.55;background:repeating-linear-gradient(90deg,transparent 0 5px,#ddd 5px 8px);clip-path:polygon(0 82%,5% 70%,10% 78%,15% 25%,20% 60%,25% 5%,30% 72%,35% 40%,40% 70%,45% 10%,50% 75%,55% 45%,60% 0,65% 55%,70% 22%,75% 70%,80% 15%,85% 60%,90% 28%,95% 75%,100% 35%,100% 100%,0 100%)}
+.mk-middle{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
+.mk-panel{min-width:0;border:1px solid #383a3c;border-radius:12px;background:linear-gradient(145deg,#191b1d,#101112);padding:14px 16px;box-shadow:inset 0 1px #ffffff05}
+.mk-panel-head{height:31px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:10px;border-bottom:1px solid #353739}
+.mk-panel-head h2{font:700 15px Poppins,sans-serif;white-space:nowrap}
+.mk-panel-head>span{font:10px 'JetBrains Mono',monospace;color:#aaa}
+.mk-rings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;gap:12px;padding:15px 8px 5px}
+.mk-ring-wrap{display:flex;justify-content:center}
+.mk-ring{--pct:0;position:relative;width:min(122px,100%);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#f5f5f5 calc(var(--pct)*1%),#414346 0);padding:10px}
+.mk-ring:before{content:"";position:absolute;inset:9px;border-radius:50%;background:#17191b}
+.mk-ring>div{position:relative;z-index:1;text-align:center}
+.mk-ring label{display:block;font-size:12px;color:#eee}
+.mk-ring strong{display:block;font:700 25px/1.25 Poppins,sans-serif}
+.mk-ring small{display:block;font-size:11px}
+.mk-ring-value{background:conic-gradient(#f5f5f5 0 13%,#414346 13% 100%)}
+.mk-legend{display:flex;gap:14px;font-size:10px;color:#ccc;white-space:nowrap}
+.mk-legend i{display:inline-block;width:13px;height:8px;border-radius:3px;background:#eee;margin-right:5px}
+.mk-legend span+span i{background:#777}
+.mk-chart-wrap{height:130px;display:grid;grid-template-columns:46px minmax(0,1fr);align-items:stretch;margin-top:10px}
+.mk-chart-y{display:flex;flex-direction:column;justify-content:space-between;color:#bdbdbd;font-size:10px;padding:0 7px 0 0}
+.mk-chart-y span:first-child{display:none}
+.mk-chart-wrap svg{width:100%;height:100%;overflow:visible;background:repeating-linear-gradient(to bottom,transparent 0 calc(25% - 1px),#ffffff12 calc(25% - 1px) 25%)}
+.mk-chart-grid{fill:none;stroke:#ffffff12;stroke-width:1}
+.mk-rx-area{fill:#d8d8d8;opacity:.2}.mk-rx-line{fill:none;stroke:#eee;stroke-width:2}
+.mk-tx-area{fill:#888;opacity:.15}.mk-tx-line{fill:none;stroke:#aaa;stroke-width:1.7}
+.mk-chart-times{display:flex;justify-content:space-between;padding-left:46px;color:#aaa;font:10px 'JetBrains Mono',monospace}
+.mk-bottom{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) minmax(0,.95fr);gap:14px}
+.mk-tabs{display:flex;gap:3px;background:#292b2d;border:1px solid #414345;border-radius:8px;padding:2px}
+.mk-tabs button{border:0;background:transparent;color:#ddd;border-radius:6px;padding:5px 9px;font-size:10px;cursor:pointer;white-space:nowrap}
+.mk-tabs button.active{background:#f2f2f2;color:#111}
+.mk-table-scroll{overflow:auto}
+.mk-table{width:100%;border-collapse:collapse;margin-top:8px;white-space:nowrap}
+.mk-table th{text-align:left;padding:8px 7px;color:#aaa;font-size:10px;font-weight:500;text-transform:uppercase;border-bottom:1px solid #353739}
+.mk-table td{padding:9px 7px;border-bottom:1px solid #292b2d;font-size:11px}
+.mk-connection-dot,.mk-status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#8ddc59;margin-right:8px;box-shadow:0 0 8px #8ddc5955}
+.mk-empty{color:#888;text-align:center;padding:22px!important}
+.mk-event-list{padding-top:2px}
+.mk-event{display:flex;align-items:center;gap:9px;padding:10px 2px;border-bottom:1px solid #292b2d;font-size:11px}
+.mk-event>span:nth-child(2){flex:1;min-width:0}
+.mk-event time{color:#aaa;font:10px 'JetBrains Mono',monospace;white-space:nowrap}
+.mk-event-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#8ddc59}
+.mk-event-dot.warning{background:#e9c34e}.mk-event-dot.error{background:#e16b6b}
+.mk-view-all{border:0;background:transparent;color:#eee;font-size:11px;cursor:pointer;white-space:nowrap}
+.mk-operation-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding-top:10px}
+.mk-operation-grid button{min-height:74px;display:flex;align-items:center;gap:9px;padding:10px;border:1px solid #424446;border-radius:9px;background:#111314;color:#eee;text-align:left;cursor:pointer}
+.mk-operation-grid button:hover{background:#222527;border-color:#888}
+.mk-operation-grid button>b{font:25px Arial,sans-serif}
+.mk-operation-grid button span{flex:1;min-width:0}
+.mk-operation-grid button strong,.mk-operation-grid button small{display:block}
+.mk-operation-grid button strong{font-size:12px}
+.mk-operation-grid button small{font-size:9px;color:#aaa;line-height:1.4;margin-top:3px}
+.mk-operation-grid button i{font-style:normal}
+.mk-gateway-status{display:flex;align-items:center;gap:7px;margin-top:13px;padding-top:10px;border-top:1px solid #333;font-size:11px}
+.mk-gateway-status small{margin-left:auto;color:#999;font-size:9px}
+@media(max-width:1250px){.mk-bottom{grid-template-columns:1fr 1fr}.mk-operations{grid-column:1/-1}.mk-operation-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:900px){.mk-banner{height:130px;padding:20px}.mk-banner-brand{min-width:0}.mk-banner-mark{font-size:54px}.mk-banner-brand strong{font-size:25px}.mk-banner-divider{display:none}.mk-banner-copy strong{font-size:12px}.mk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-middle{grid-template-columns:1fr}.mk-bottom{grid-template-columns:1fr}.mk-operations{grid-column:auto}.mk-operation-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:560px){.mk-banner{gap:14px;padding:15px;height:112px}.mk-banner-mark{font-size:40px}.mk-banner-brand{gap:10px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-banner-copy strong{font-size:9px;letter-spacing:.12em}.mk-banner-copy span{font-size:7px;letter-spacing:.06em}.mk-kpis{gap:8px}.mk-kpi{height:94px;padding:12px;gap:8px}.mk-kpi-icon{width:32px;font-size:25px}.mk-kpi label{font-size:10px}.mk-kpi strong{font-size:27px}.mk-bars{display:none}.mk-rings{gap:7px;padding:13px 0}.mk-ring{padding:7px}.mk-ring:before{inset:7px}.mk-ring strong{font-size:16px}.mk-ring label,.mk-ring small{font-size:9px}.mk-panel{padding:12px 10px}.mk-panel-head h2{font-size:12px}.mk-tabs button{font-size:9px;padding:5px}.mk-legend{font-size:8px;gap:7px}.mk-operation-grid{grid-template-columns:1fr 1fr}.mk-gateway-status{flex-wrap:wrap}.mk-gateway-status small{width:100%;margin-left:15px}}
+
 </style>
   <link rel="stylesheet" href="/static/routes-topology.css">
 </head>
@@ -1322,50 +1400,52 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 
   <!-- Main Workspace -->
   <main class="workspace">
-    <section id="view-overview">
-      <div class="overview-hero">
-        <div>
-          <div class="overview-kicker"><i class="overview-live-dot"></i> BROADCAST OPERATIONS / MAKASNA GATEWAY</div>
-          <h1>Signal in.<br>Everywhere.</h1>
-          <p>Unified control for live video transport, source routing, failover and multi-destination delivery. Monitor the gateway from one operational surface.</p>
-          <div class="overview-hero-actions">
-            <button class="overview-action" onclick="switchTab('routes')">Open route control <span aria-hidden="true">↗</span></button>
-            <button class="overview-action secondary" onclick="switchTab('events')">View event log</button>
-          </div>
-        </div>
-        <aside class="overview-system-readout">
-          <div class="overview-readout-head"><span>SYSTEM TELEMETRY</span><b>LIVE / 3.5s</b></div>
-          <div class="overview-readout-grid">
-            <div class="overview-readout-item"><span>CPU LOAD</span><strong id="ov-cpu">—</strong></div>
-            <div class="overview-readout-item"><span>MEMORY</span><strong id="ov-ram">—</strong></div>
-            <div class="overview-readout-item"><span>NETWORK RX</span><strong id="ov-rx">—</strong></div>
-            <div class="overview-readout-item"><span>NETWORK TX</span><strong id="ov-tx">—</strong></div>
-          </div>
-        </aside>
+    <section id="view-overview" class="mk-overview">
+      <div class="mk-banner">
+        <div class="mk-banner-brand"><span class="mk-banner-mark">M</span><div><strong>MAKASNA</strong><small>SRT BROADCAST GATEWAY</small></div></div>
+        <div class="mk-banner-divider"></div>
+        <div class="mk-banner-copy"><strong>OPERATIONS CONSOLE</strong><span>INGEST&nbsp; · &nbsp;ROUTE&nbsp; · &nbsp;DISTRIBUTE</span></div>
+        <div class="mk-banner-orbit" aria-hidden="true"></div>
       </div>
-      <div class="overview-kpis">
-        <div class="overview-kpi"><span>CONFIGURED ROUTES</span><strong id="ov-routes">—</strong><small>Registered delivery paths</small></div>
-        <div class="overview-kpi"><span>ACTIVE ROUTES</span><strong id="ov-active-routes">—</strong><small>Currently running</small></div>
-        <div class="overview-kpi"><span>SRT PUBLISHERS</span><strong id="ov-publishers">—</strong><small>Live incoming sources</small></div>
-        <div class="overview-kpi"><span>SRT LISTENERS</span><strong id="ov-listeners">—</strong><small>Connected receivers</small></div>
+      <div class="mk-kpis">
+        <article class="mk-kpi"><span class="mk-kpi-icon">♧</span><div><label>Total Routes</label><strong id="ov-routes">—</strong></div></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">▷</span><div><label>Running Routes</label><strong id="ov-active-routes">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">↑</span><div><label>SRT Publishers</label><strong id="ov-publishers">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">↓</span><div><label>SRT Listeners</label><strong id="ov-listeners">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
       </div>
-      <div class="overview-lower">
-        <section class="overview-panel">
-          <div class="overview-panel-head"><div><h2>Operations deck</h2><p>Direct access to the main gateway workspaces.</p></div><span class="overview-panel-code">OPS / 01</span></div>
-          <div class="overview-ops-list">
-            <button class="overview-op" onclick="switchTab('routes')"><span><b>Route topology</b><small>Sources · failover · destinations</small></span><span class="op-arrow">↗</span></button>
-            <button class="overview-op" onclick="switchTab('events')"><span><b>Event timeline</b><small>System and route activity</small></span><span class="op-arrow">↗</span></button>
-            <button class="overview-op" onclick="openSrtPortModal()"><span><b>Gateway settings</b><small>Transport and listener controls</small></span><span class="op-arrow">↗</span></button>
-            <button class="overview-op" onclick="switchTab('routes')"><span><b>Stream monitoring</b><small>Inspect active route telemetry</small></span><span class="op-arrow">↗</span></button>
+      <div class="mk-middle">
+        <section class="mk-panel mk-telemetry">
+          <header class="mk-panel-head"><h2>▦ &nbsp;System Telemetry</h2><span id="ov-telemetry-state">LIVE</span></header>
+          <div class="mk-rings">
+            <div class="mk-ring-wrap"><div class="mk-ring" id="ov-cpu-ring"><div><label>CPU</label><strong id="ov-cpu">—</strong></div></div></div>
+            <div class="mk-ring-wrap"><div class="mk-ring" id="ov-ram-ring"><div><label>RAM</label><strong id="ov-ram">—</strong></div></div></div>
+            <div class="mk-ring-wrap"><div class="mk-ring mk-ring-value"><div><label>RX</label><strong id="ov-rx">—</strong><small>Mbps</small></div></div></div>
+            <div class="mk-ring-wrap"><div class="mk-ring mk-ring-value"><div><label>TX</label><strong id="ov-tx">—</strong><small>Mbps</small></div></div></div>
           </div>
         </section>
-        <section class="overview-panel">
-          <div class="overview-panel-head"><div><h2>Live traffic</h2><p>Current SRT connection counts.</p></div><span class="overview-panel-code">SRT / 02</span></div>
-          <div class="overview-traffic">
-            <div class="overview-traffic-item"><span>INGEST SOURCES</span><strong id="ov-traffic-pub">—</strong></div>
-            <div class="overview-traffic-item"><span>EGRESS READERS</span><strong id="ov-traffic-read">—</strong></div>
+        <section class="mk-panel mk-network">
+          <header class="mk-panel-head"><h2>⌁ &nbsp;Network Traffic</h2><div class="mk-legend"><span><i></i> RX (Ingest)</span><span><i></i> TX (Egress)</span></div></header>
+          <div class="mk-chart-wrap"><div class="mk-chart-y"><span>Mbps</span><span>—</span><span>—</span><span>0</span></div><svg id="ov-network-chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Live RX and TX network traffic chart"><path class="mk-chart-grid" d="M0 20H600 M0 57H600 M0 94H600 M0 130H600"/><path id="ov-rx-area" class="mk-rx-area" d=""/><path id="ov-rx-line" class="mk-rx-line" d=""/><path id="ov-tx-area" class="mk-tx-area" d=""/><path id="ov-tx-line" class="mk-tx-line" d=""/></svg></div>
+          <div class="mk-chart-times"><span id="ov-chart-time-start">Waiting for samples</span><span id="ov-chart-time-end">—</span></div>
+        </section>
+      </div>
+      <div class="mk-bottom">
+        <section class="mk-panel mk-connections">
+          <header class="mk-panel-head"><h2>◉ &nbsp;Live SRT Connections</h2><div class="mk-tabs"><button class="active" id="ov-tab-publishers" onclick="setOverviewConnectionTab('publishers')">Publishers (<span id="ov-pub-tab-count">0</span>)</button><button id="ov-tab-listeners" onclick="setOverviewConnectionTab('listeners')">Listeners (<span id="ov-read-tab-count">0</span>)</button></div></header>
+          <div class="mk-table-scroll"><table class="mk-table"><thead><tr><th>#</th><th>Source</th><th>Mode</th><th>Bitrate</th><th>RTT</th><th>Loss</th></tr></thead><tbody id="ov-connections-body"><tr><td colspan="6" class="mk-empty">Waiting for SRT connections…</td></tr></tbody></table></div>
+        </section>
+        <section class="mk-panel mk-events">
+          <header class="mk-panel-head"><h2>▤ &nbsp;Recent Events</h2><button class="mk-view-all" onclick="switchTab('events')">View All →</button></header>
+          <div id="ov-recent-events" class="mk-event-list"><div class="mk-empty">Loading recent events…</div></div>
+        </section>
+        <section class="mk-panel mk-operations">
+          <header class="mk-panel-head"><h2>ϟ &nbsp;Operations</h2></header>
+          <div class="mk-operation-grid">
+            <button onclick="switchTab('routes')"><b>♧</b><span><strong>Routes</strong><small>Manage routing and destinations</small></span><i>→</i></button>
+            <button onclick="switchTab('events')"><b>▤</b><span><strong>Event Log</strong><small>View system activities</small></span><i>→</i></button>
+            <button onclick="openSrtPortModal()"><b>⚙</b><span><strong>Settings</strong><small>Configure gateway and system</small></span><i>→</i></button>
           </div>
-          <div class="overview-footnote"><span>INGEST PORT</span><b id="ov-srt-port">—</b></div>
+          <div class="mk-gateway-status"><span class="mk-status-dot"></span><strong>Gateway Online</strong><small id="ov-gateway-uptime">System telemetry connected</small></div>
         </section>
       </div>
     </section>
@@ -2262,6 +2342,62 @@ async function api(url, opts = {}) {
   return data;
 }
 
+
+/* Overview live visualizations — sourced only from existing gateway APIs */
+const overviewNetSamples = [];
+let overviewConnectionTab = 'publishers';
+function setOverviewConnectionTab(tab){
+  overviewConnectionTab=tab;
+  document.getElementById('ov-tab-publishers')?.classList.toggle('active',tab==='publishers');
+  document.getElementById('ov-tab-listeners')?.classList.toggle('active',tab==='listeners');
+  renderOverviewConnections();
+}
+function setOverviewRing(id,value){
+  const el=document.getElementById(id); if(!el || !Number.isFinite(Number(value))) return;
+  el.style.setProperty('--pct',Math.max(0,Math.min(100,Number(value))));
+}
+function renderOverviewNetwork(){
+  const values=overviewNetSamples.slice(-36); if(values.length<2)return;
+  const max=Math.max(1,...values.flatMap(v=>[v.rx,v.tx]))*1.12;
+  const line=(key)=>values.map((v,i)=>[i*600/(values.length-1),130-(v[key]/max)*118]);
+  const path=(pts)=>pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ');
+  for(const [key,prefix] of [['rx','ov-rx'],['tx','ov-tx']]){
+    const pts=line(key), d=path(pts);
+    const lineEl=document.getElementById(prefix+'-line'),areaEl=document.getElementById(prefix+'-area');
+    if(lineEl)lineEl.setAttribute('d',d);
+    if(areaEl)areaEl.setAttribute('d',d+' L600 130 L0 130 Z');
+  }
+  const a=document.getElementById('ov-chart-time-start'),b=document.getElementById('ov-chart-time-end');
+  if(a)a.textContent=values[0].time;if(b)b.textContent=values[values.length-1].time;
+}
+function renderOverviewConnections(){
+  const list=overviewConnectionTab==='publishers'?latestInboundPublishers:latestInboundReaders;
+  const body=document.getElementById('ov-connections-body');if(!body)return;
+  if(!list?.length){body.innerHTML='<tr><td colspan="6" class="mk-empty">No active '+(overviewConnectionTab==='publishers'?'publishers':'listeners')+'.</td></tr>';return;}
+  body.innerHTML=list.slice(0,6).map((item,i)=>{
+    const name=escapeHtml(String(item.stream_id||item.streamid||item.name||item.id||'SRT connection'));
+    const bitrate=item.receive_rate_mbps??item.bitrate_mbps??item.rx_mbps??item.mbps;
+    const rtt=item.rtt_ms??item.rtt;
+    const loss=item.packet_loss_percent??item.loss_percent??item.loss;
+    const health=String(item.health||'').toLowerCase();
+    const dot=health==='degraded'||health==='unhealthy'?'#e9c34e':'#8ddc59';
+    return '<tr><td>'+(i+1)+'</td><td><span class="mk-connection-dot" style="background:'+dot+'"></span>'+name+'</td><td>'+(overviewConnectionTab==='publishers'?'Publisher':'Listener')+'</td><td>'+(bitrate==null?'—':escapeHtml(String(bitrate))+' Mbps')+'</td><td>'+(rtt==null?'—':escapeHtml(String(rtt))+' ms')+'</td><td>'+(loss==null?'—':escapeHtml(String(loss))+(String(loss).includes('%')?'':'%'))+'</td></tr>';
+  }).join('');
+}
+async function refreshOverviewEvents(){
+  try{
+    const d=await api('/api/events?limit=5');const events=d.events||[];
+    const el=document.getElementById('ov-recent-events');if(!el)return;
+    if(!events.length){el.innerHTML='<div class="mk-empty">No recent events recorded.</div>';return;}
+    el.innerHTML=events.slice(0,5).map(ev=>{
+      const severity=String(ev.severity||'info').toLowerCase();
+      const message=escapeHtml(String(ev.message||ev.route_name||ev.route_id||'Gateway event'));
+      const time=ev.timestamp?new Date(ev.timestamp).toLocaleTimeString('en-GB',{hour12:false}):'—';
+      return '<div class="mk-event"><i class="mk-event-dot '+(severity==='warning'?'warning':severity==='error'?'error':'')+'"></i><span>'+message+'</span><time>'+time+'</time></div>';
+    }).join('');
+  }catch(e){}
+}
+
 // System stats poller
 async function pollSystemStats() {
   try {
@@ -2278,10 +2414,17 @@ async function pollSystemStats() {
       setOverviewText('ov-tx', `${Number(s.tx_mbps).toFixed(2)} Mbps`);
       setOverviewText('ov-routes', s.total_routes);
       setOverviewText('ov-active-routes', s.active_routes);
+      setOverviewRing('ov-cpu-ring', s.cpu);
+      setOverviewRing('ov-ram-ring', s.ram_percent);
+      overviewNetSamples.push({rx:Number(s.rx_mbps)||0,tx:Number(s.tx_mbps)||0,time:new Date().toLocaleTimeString('en-GB',{hour12:false})});
+      if(overviewNetSamples.length>36)overviewNetSamples.shift();
+      renderOverviewNetwork();
     }
   } catch(e) {}
 }
 setInterval(pollSystemStats, 3500);
+setInterval(refreshOverviewEvents, 15000);
+refreshOverviewEvents();
 pollSystemStats();
 
 // Inbound SRT Ingest & Listeners Poller
@@ -2334,6 +2477,9 @@ async function pollInboundSrt() {
     setOverviewText('ov-listeners', readers.length);
     setOverviewText('ov-traffic-pub', publishers.length);
     setOverviewText('ov-traffic-read', readers.length);
+    const pubCount=document.getElementById('ov-pub-tab-count');if(pubCount)pubCount.textContent=publishers.length;
+    const readCount=document.getElementById('ov-read-tab-count');if(readCount)readCount.textContent=readers.length;
+    renderOverviewConnections();
     setOverviewText('ov-srt-port', latestSrtPort);
 
     // Auto-switch tab if user hasn't explicitly chosen one yet
@@ -4624,6 +4770,7 @@ async function fetchEvents() {
   } catch(err) {
     if (container) container.innerHTML = '<div style="padding:20px; color:var(--muted)">Failed to load events.</div>';
   }
+    refreshOverviewEvents();
 }
 
 async function clearAllEvents() {
