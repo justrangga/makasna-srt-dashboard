@@ -2613,7 +2613,9 @@ async function pollInboundSrt() {
                   <a href="/preview/${encodeURIComponent(pub.preview_stream_id || pub.stream_id)}?engine=webrtc" target="_blank" class="btn-icon" style="color:#fff; border-color:rgba(255,255,255,0.25); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; padding:6px 12px; flex-shrink:0; white-space:nowrap;">Full Player</a>
                   ${pub.routed
                     ? `<span class="tag tag-active-src" style="flex-shrink:0; padding:6px 10px; white-space:nowrap;" title="Active on route: ${escapeHtml(pub.route_name)}">ROUTED (${escapeHtml(pub.route_name)})</span>`
-                    : `<button class="btn-icon" style="color:var(--amber); font-weight:600; padding:6px 12px; flex-shrink:0; white-space:nowrap;" onclick="adoptStreamToRoute('${escapeHtml(pub.stream_id)}')">Add to Route</button>`
+                    : (/^(publish:)?standby_slate$/i.test(String(pub.stream_id || '').trim())
+                      ? `<span class="tag" style="flex-shrink:0; padding:6px 10px; white-space:nowrap;">LOCAL STANDBY</span>`
+                      : `<button class="btn-icon" style="color:var(--amber); font-weight:600; padding:6px 12px; flex-shrink:0; white-space:nowrap;" onclick="adoptStreamToRoute('${escapeHtml(pub.stream_id)}')">Add to Route</button>`)
                   }
                 </div>
               </td>
