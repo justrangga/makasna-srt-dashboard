@@ -1323,16 +1323,139 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 @media(max-width:900px){.mk-banner{height:130px;padding:20px}.mk-banner-brand{min-width:0}.mk-banner-mark{width:82px;height:60px}.mk-banner-brand strong{font-size:25px}.mk-banner-divider{display:none}.mk-banner-copy strong{font-size:12px}.mk-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mk-middle{grid-template-columns:1fr}.mk-bottom{grid-template-columns:1fr}.mk-operations{grid-column:auto}.mk-operation-grid{grid-template-columns:repeat(2,1fr)}}
 @media(max-width:560px){.mk-banner{gap:14px;padding:15px;height:112px}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand{gap:10px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-banner-copy strong{font-size:9px;letter-spacing:.12em}.mk-banner-copy span{font-size:7px;letter-spacing:.06em}.mk-kpis{gap:8px}.mk-kpi{height:94px;padding:12px;gap:8px}.mk-kpi-icon{width:32px;font-size:25px}.mk-kpi label{font-size:10px}.mk-kpi strong{font-size:27px}.mk-bars{display:none}.mk-rings{gap:7px;padding:13px 0}.mk-ring{padding:7px}.mk-ring:before{inset:7px}.mk-ring strong{font-size:16px}.mk-ring label,.mk-ring small{font-size:9px}.mk-panel{padding:12px 10px}.mk-panel-head h2{font-size:12px}.mk-tabs button{font-size:9px;padding:5px}.mk-legend{font-size:8px;gap:7px}.mk-operation-grid{grid-template-columns:1fr 1fr}.mk-gateway-status{flex-wrap:wrap}.mk-gateway-status small{width:100%;margin-left:15px}}
 
+
+/* Proportional overview layout and chart containment */
+.mk-overview,.mk-overview *{box-sizing:border-box}
+.mk-banner{min-width:0;gap:clamp(12px,2vw,28px);padding:clamp(14px,2.5vw,26px) clamp(16px,3vw,42px)}
+.mk-banner-brand{min-width:0;flex:0 1 auto}.mk-banner-copy{min-width:0}
+.mk-banner-copy strong{font-size:clamp(10px,1.15vw,16px);letter-spacing:clamp(.08em,.2vw,.27em);line-height:1.35}
+.mk-banner-copy span{font-size:clamp(8px,.72vw,10px);line-height:1.5;overflow-wrap:anywhere}
+.mk-kpi{min-width:0;gap:clamp(8px,1.4vw,20px);padding:clamp(10px,1.6vw,18px) clamp(10px,2vw,22px)}
+.mk-kpi-icon{width:auto;min-width:42px;flex:none;font:600 10px 'JetBrains Mono',monospace;letter-spacing:.04em;text-align:center}
+.mk-kpi label{font-size:clamp(9px,.9vw,12px);line-height:1.35;overflow-wrap:anywhere}
+.mk-kpi strong{font-size:clamp(20px,2.2vw,32px);line-height:1.15;font-variant-numeric:tabular-nums}
+.mk-middle{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr);min-width:0}
+.mk-middle>.mk-panel{min-width:0;max-width:100%}
+.mk-panel-head{min-width:0;flex-wrap:wrap;height:auto;min-height:31px;row-gap:7px}
+.mk-panel-head h2{min-width:0;white-space:normal;font-size:clamp(12px,1vw,15px);line-height:1.35}
+.mk-legend{min-width:0;flex-wrap:wrap;white-space:normal;font-size:clamp(8px,.72vw,10px)}
+.mk-network{min-width:0;overflow:hidden}
+.mk-chart-wrap{width:100%;max-width:100%;min-width:0;grid-template-columns:clamp(34px,3.6vw,46px) minmax(0,1fr);overflow:hidden;contain:layout paint}
+.mk-chart-y{min-width:0;font-size:clamp(8px,.72vw,10px);padding-right:5px}
+.mk-chart-wrap svg{display:block;width:100%;max-width:100%;min-width:0;height:100%;overflow:hidden}
+.mk-chart-times{min-width:0;max-width:100%;overflow:hidden;gap:8px;font-size:clamp(8px,.72vw,10px)}
+.mk-chart-times span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-operation-grid button{min-width:0;gap:8px}
+.mk-operation-grid button b{width:auto;min-width:40px;flex:none;font:600 9px 'JetBrains Mono',monospace;letter-spacing:.03em}
+.srt-monitor-heading{display:flex;align-items:center;min-width:0}
+.srt-monitor-title{display:flex;align-items:center;gap:10px;min-width:0}
+.srt-monitor-title>div{display:flex;flex-direction:column;gap:4px;min-width:0}
+.srt-monitor-title strong{font-size:13px;line-height:1.35;letter-spacing:.04em}
+.srt-monitor-title span:not(.dot){font-size:11px;line-height:1.45;color:var(--muted)}
+@media(max-width:900px){.mk-middle{grid-template-columns:minmax(0,1fr)}.mk-banner{height:auto;min-height:112px}.mk-banner-brand strong{font-size:clamp(18px,3vw,25px)}}
+@media(max-width:560px){.mk-banner{height:auto;min-height:100px;align-items:center}.mk-banner-mark{width:58px;height:44px}.mk-banner-brand strong{font-size:18px}.mk-banner-brand small{font-size:8px}.mk-kpi-icon{min-width:30px;font-size:8px}.mk-kpi strong{font-size:clamp(18px,6vw,24px)}.mk-panel-head{align-items:flex-start}.mk-legend{gap:6px}.mk-chart-wrap{height:116px}}
+
+
+/* Reference-matched MAKASNA application chrome */
+.top-nav.mk-shell-header{height:84px;min-height:84px;padding:0 30px;background:#080909;border-bottom:1px solid #414344;position:sticky;top:0;z-index:80}
+.mk-page-heading h1{font:700 28px/1.12 Inter,sans-serif;letter-spacing:-.04em;color:#f5f5f5}
+.mk-page-heading p{font:400 15px/1.35 Inter,sans-serif;color:#b8babc;margin-top:3px}
+.mk-header-actions{display:flex;align-items:center;gap:24px;height:100%}
+.mk-system-status{height:40px;min-width:184px;border:1px solid #515554;border-radius:24px;display:flex;align-items:center;justify-content:center;gap:10px;color:#f4f4f4;font-size:12px;font-weight:700;background:linear-gradient(180deg,#191c1c,#0c0e0e)}
+.mk-system-status i,.mk-sidebar-footer i{width:10px;height:10px;border-radius:50%;background:#70e84b;box-shadow:0 0 8px #70e84b;display:inline-block}
+.mk-notification-wrap{position:relative;border-right:1px solid #373a3a;padding-right:22px}
+.mk-notification-button{position:relative;width:38px;height:40px;border:0;background:transparent;color:#ddd;cursor:pointer;display:grid;place-items:center}
+.mk-notification-button svg,.mk-user-avatar svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.mk-notification-indicator{position:absolute;right:5px;top:6px;width:6px;height:6px;border-radius:50%;background:#70e84b;display:none}
+.mk-notification-popover{position:absolute;top:52px;right:8px;width:360px;max-width:calc(100vw - 24px);background:#111313;border:1px solid #454849;border-radius:10px;box-shadow:0 18px 50px #000b;z-index:100;padding:0;overflow:hidden}
+.mk-notification-popover[hidden]{display:none}
+.mk-notification-popover header{height:48px;padding:0 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #353838;color:#f4f4f4}
+.mk-notification-popover header button{background:none;border:0;color:#ddd;font-size:11px;cursor:pointer}
+#mk-notification-events{max-height:300px;overflow:auto}
+#mk-notification-events>div{display:grid;grid-template-columns:7px minmax(0,1fr) auto;gap:9px;align-items:start;padding:11px 13px;border-bottom:1px solid #292c2c;font-size:11px;color:#ddd}
+#mk-notification-events time{color:#929797;font:10px 'JetBrains Mono',monospace;white-space:nowrap}
+#mk-notification-events i{width:7px;height:7px;border-radius:50%;background:#70e84b;margin-top:4px}
+#mk-notification-events i.warning{background:#e9b83f}#mk-notification-events i.error{background:#df6262}
+#mk-notification-events p{padding:18px;color:#999;font-size:12px}
+.mk-user-menu{height:42px;display:flex;align-items:center;gap:10px;color:#eee;font-size:14px;position:relative;cursor:pointer}
+.mk-user-avatar{width:30px;height:30px;border:1px solid #555;border-radius:50%;display:grid;place-items:center}
+.mk-user-avatar svg{width:22px;height:22px}.mk-user-chevron{width:17px;height:17px;fill:none;stroke:#eee;stroke-width:1.8}
+.mk-user-dropdown{display:none;position:absolute;right:0;top:44px;width:170px;background:#141616;border:1px solid #444;border-radius:8px;padding:5px;z-index:100}
+.mk-user-menu:hover .mk-user-dropdown,.mk-user-menu:focus-within .mk-user-dropdown{display:grid}
+.mk-user-dropdown a{padding:9px 10px;border-radius:5px;font-size:12px}.mk-user-dropdown a:hover{background:#292c2c}
+.app-shell{min-height:calc(100vh - 84px);background:#080909}
+.sidebar.mk-sidebar{width:260px;min-width:260px;padding:0 10px 24px;background:#090a0a;border-right:1px solid #303333;gap:0;position:relative;min-height:calc(100vh - 84px)}
+.mk-sidebar-brand{height:84px;display:flex;align-items:center;gap:9px;padding:0 18px;border-bottom:1px solid #222525;color:#f4f4f4;font:700 21px/1 Inter,sans-serif;letter-spacing:-.04em}
+.mk-sidebar-logo{width:48px;height:42px;display:block;color:#eee}.mk-sidebar-logo svg{width:100%;height:100%}
+.mk-sidebar-section{padding:22px 18px 10px;color:#a4a8a8;font:500 11px/1 Inter,sans-serif;letter-spacing:.04em}
+.mk-sidebar-system-label{padding-top:28px}
+.mk-sidebar-nav{display:grid;gap:3px}
+.sidebar.mk-sidebar .nav-item{width:100%;height:51px;padding:0 18px;gap:17px;border:0;border-left:3px solid transparent;border-radius:9px;background:transparent;color:#d0d2d2;text-align:left;font:500 15px/1 Inter,sans-serif}
+.sidebar.mk-sidebar .nav-item svg{width:25px;height:25px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sidebar.mk-sidebar .nav-item.active{background:#292c2d;color:#fff;border-left:3px solid #eee;font-weight:600}
+.sidebar.mk-sidebar .nav-item:hover:not(.active){background:#171a1a;color:#fff}
+.mk-sidebar-footer{position:sticky;top:calc(100vh - 100px);margin-top:auto;padding:26px 15px 0;display:flex;align-items:center;gap:13px;color:#ddd}
+.mk-gateway-icon svg{width:35px;height:35px;fill:none;stroke:#bfc3c3;stroke-width:1.6;stroke-linecap:round}
+.mk-sidebar-footer strong{display:block;font-size:12px;font-weight:600}.mk-sidebar-footer strong span{font-weight:400;color:#bfc3c3}.mk-sidebar-footer i{width:8px;height:8px;margin-left:5px}
+.mk-sidebar-footer small{display:block;color:#a7aaaa;font-size:11px;margin-top:7px}.mk-sidebar-footer small b{font-weight:400;color:#ddd}
+.workspace{padding:24px 16px 32px;background:#080909}
+@media(max-width:900px){.top-nav.mk-shell-header{padding:0 16px}.mk-system-status{min-width:0;padding:0 12px}.mk-header-actions{gap:12px}.sidebar.mk-sidebar{width:220px;min-width:220px}}
+@media(max-width:700px){.top-nav.mk-shell-header{height:70px;min-height:70px;padding:0 12px}.mk-page-heading h1{font-size:21px}.mk-page-heading p{font-size:10px}.mk-system-status{font-size:9px;height:32px}.mk-notification-wrap{padding-right:8px}.mk-user-menu{gap:5px;font-size:11px}.mk-user-avatar{width:26px;height:26px}.sidebar.mk-sidebar{width:64px;min-width:64px;padding:0 6px}.mk-sidebar-brand{height:70px;padding:0;justify-content:center}.mk-sidebar-brand>span:last-child,.mk-sidebar-section,.sidebar.mk-sidebar .nav-item span,.mk-sidebar-footer>div:last-child{display:none}.mk-sidebar-logo{width:42px;height:38px}.sidebar.mk-sidebar .nav-item{height:48px;padding:0;justify-content:center}.sidebar.mk-sidebar .nav-item svg{width:23px;height:23px}.mk-sidebar-footer{padding:20px 0 0;justify-content:center}.mk-gateway-icon svg{width:30px}.workspace{padding:16px 10px 28px}}
+
+
+/* Live SRT Connections: fit the panel without horizontal scrolling */
+.mk-connections{min-width:0;overflow:hidden}
+.mk-connections .mk-panel-head{min-width:0;gap:8px}
+.mk-connections .mk-panel-head h2{min-width:0;flex:1}
+.mk-connections .mk-table-scroll{width:100%;max-width:100%;min-width:0;overflow-x:hidden;overflow-y:hidden}
+.mk-connections .mk-table{width:100%;min-width:0;max-width:100%;table-layout:fixed;white-space:normal}
+.mk-connections .mk-table th,.mk-connections .mk-table td{min-width:0;padding:8px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mk-connections .mk-table th:nth-child(1),.mk-connections .mk-table td:nth-child(1){width:7%}
+.mk-connections .mk-table th:nth-child(2),.mk-connections .mk-table td:nth-child(2){width:25%}
+.mk-connections .mk-table th:nth-child(3),.mk-connections .mk-table td:nth-child(3){width:18%}
+.mk-connections .mk-table th:nth-child(4),.mk-connections .mk-table td:nth-child(4){width:20%}
+.mk-connections .mk-table th:nth-child(5),.mk-connections .mk-table td:nth-child(5){width:15%}
+.mk-connections .mk-table th:nth-child(6),.mk-connections .mk-table td:nth-child(6){width:15%}
+@media(max-width:560px){
+ .mk-connections .mk-panel-head{align-items:flex-start;flex-wrap:wrap}
+ .mk-connections .mk-panel-head h2{flex-basis:100%}
+ .mk-connections .mk-table th,.mk-connections .mk-table td{padding:7px 3px;font-size:9px}
+ .mk-connections .mk-table th:nth-child(2),.mk-connections .mk-table td:nth-child(2){width:26%}
+}
+
 </style>
   <link rel="stylesheet" href="/static/routes-topology.css">
 </head>
 <body>
 
 <!-- Top Navigation -->
-<header class="top-nav">
-  <div class="brand">
-    <div class="brand-logo">
-<svg viewBox="0 0 500 500" fill="currentColor" xmlns="http://www.w3.org/2000/svg" style="display:block; width:100%; height:100%;">
+<header class="top-nav mk-shell-header">
+  <div class="mk-page-heading"><h1 id="mk-page-title">Overview</h1><p id="mk-page-subtitle">Broadcast Gateway Operations Console</p></div>
+  <div class="mk-header-actions">
+    <div class="mk-system-status"><i></i><span>SYSTEM ONLINE</span></div>
+    <div class="mk-notification-wrap">
+      <button type="button" class="mk-notification-button" id="mk-notification-button" aria-label="Open recent event log" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        <i class="mk-notification-indicator" id="mk-notification-indicator"></i>
+      </button>
+      <section class="mk-notification-popover" id="mk-notification-popover" hidden>
+        <header><strong>Recent Events</strong><button type="button" id="mk-notification-viewall">View All</button></header>
+        <div id="mk-notification-events"><p>Loading recent events...</p></div>
+      </section>
+    </div>
+    <div class="mk-user-menu">
+      <span class="mk-user-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+      <span id="topbar-username">{{ user or 'admin' }}</span>
+      <svg class="mk-user-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      <div class="mk-user-dropdown"><a href="/download/sop">Engineering SOP</a><a href="/logout">Sign Out</a></div>
+    </div>
+  </div>
+</header>
+
+<div class="app-shell">
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar mk-sidebar">
+    <div class="mk-sidebar-brand"><span class="mk-sidebar-logo"><svg viewBox="0 0 500 500" fill="currentColor" xmlns="http://www.w3.org/2000/svg" style="display:block; width:100%; height:100%;">
 <path d="M0 0 C1.16 -0.01 1.16 -0.01 2.34 -0.03 C3.59 -0.01 3.59 -0.01 4.86 0.01 C5.73 0 6.6 -0 7.5 -0 C10.32 -0 13.14 0.03 15.96 0.06 C16.92 0.07 17.87 0.08 18.86 0.09 C48.37 0.32 74.08 4.87 99.02 21.5 C99.35 15.23 99.68 8.96 100.02 2.5 C104.47 0.28 107.82 0.2 112.64 0.2 C113.49 0.2 114.34 0.19 115.21 0.18 C117.96 0.17 120.71 0.18 123.46 0.19 C124.39 0.19 125.33 0.19 126.29 0.19 C139.69 0.24 152.92 0.39 166.02 3.5 C166.73 3.67 167.43 3.83 168.15 4.01 C178.81 6.67 188.39 11.29 198.02 16.5 C199.01 17.04 200.01 17.57 201.03 18.13 C203.04 19.23 205.03 20.36 207.02 21.5 C206.98 20.32 206.93 19.14 206.88 17.92 C206.85 16.37 206.81 14.81 206.77 13.25 C206.74 12.47 206.71 11.7 206.67 10.9 C206.66 10.14 206.65 9.39 206.63 8.61 C206.61 7.92 206.59 7.23 206.57 6.52 C207.28 3.38 208.39 2.35 211.02 0.5 C213.97 -0.08 216.87 -0.03 219.86 0.01 C220.73 0 221.6 -0 222.5 -0 C225.32 -0 228.14 0.03 230.96 0.06 C231.92 0.07 232.87 0.08 233.86 0.09 C272.85 0.39 306.13 10.17 334.02 38.5 C347.02 53.12 347.02 53.12 347.02 58.5 C347.68 58.83 348.34 59.16 349.02 59.5 C352.45 64.14 354.9 69.16 357.02 74.5 C357.54 75.7 357.54 75.7 358.06 76.92 C360.13 81.84 361.41 86.16 362.02 91.5 C362.37 92.53 362.72 93.56 363.09 94.63 C364.01 97.46 364.11 99.55 364.02 102.5 C364.35 102.83 364.68 103.16 365.02 103.5 C366.27 110.93 366.18 118.51 366.18 126.01 C366.19 127.22 366.19 128.44 366.2 129.68 C366.21 132.98 366.22 136.27 366.22 139.56 C366.23 141.63 366.23 143.69 366.24 145.76 C366.25 152.24 366.26 158.72 366.26 165.2 C366.27 172.65 366.28 180.09 366.31 187.53 C366.34 193.32 366.35 199.1 366.35 204.88 C366.35 208.32 366.35 211.76 366.37 215.2 C366.39 219.05 366.39 222.89 366.38 226.73 C366.39 227.85 366.4 228.97 366.41 230.12 C366.34 242.68 363.86 253.08 355.24 262.44 C346.31 270.95 337.36 273.19 325.31 273.03 C318.93 272.78 313.58 271.82 308.02 268.5 C307.39 268.14 306.76 267.78 306.1 267.42 C304.4 266.38 304.4 266.38 302.02 264.5 C302.02 263.84 302.02 263.18 302.02 262.5 C301.36 262.5 300.7 262.5 300.02 262.5 C291.17 253.23 289.85 242.65 289.96 230.35 C289.97 228.22 289.98 226.09 289.99 223.97 C289.99 222.84 290 221.7 290.01 220.54 C290.12 197.83 290.02 175.13 289.76 152.43 C289.73 149.32 289.7 146.22 289.68 143.11 C289.65 139.42 289.61 135.73 289.56 132.03 C289.54 130.03 289.53 128.02 289.52 126.02 C289.29 112.18 286.17 99.82 276.25 89.66 C268.86 82.98 261.02 78.55 251.02 77.5 C251.21 78.12 251.39 78.74 251.59 79.38 C252.02 81.5 252.02 81.5 251.02 83.5 C251.68 83.5 252.34 83.5 253.02 83.5 C253.68 86.31 254.32 89.13 254.96 91.94 C255.14 92.72 255.33 93.51 255.51 94.31 C255.69 95.1 255.87 95.88 256.05 96.69 C256.29 97.75 256.29 97.75 256.54 98.83 C258.03 107.07 258.18 115.2 258.2 123.56 C258.21 124.84 258.21 126.12 258.22 127.44 C258.24 131.66 258.25 135.87 258.26 140.09 C258.27 141.55 258.27 143.01 258.27 144.47 C258.29 151.33 258.31 158.18 258.32 165.04 C258.33 172.93 258.35 180.81 258.39 188.7 C258.42 194.81 258.44 200.93 258.44 207.05 C258.44 210.7 258.45 214.34 258.48 217.98 C258.5 222.05 258.5 226.12 258.49 230.19 C258.51 231.97 258.51 231.97 258.53 233.79 C258.47 244.4 255.93 253.33 249.02 261.5 C248.36 261.5 247.7 261.5 247.02 261.5 C247.02 262.16 247.02 262.82 247.02 263.5 C244.79 265.16 244.79 265.16 241.84 267 C240.87 267.61 239.91 268.22 238.92 268.85 C229.84 274.04 217.95 274.47 207.81 271.95 C197.74 268.42 190.49 261.51 185.59 252.19 C183.23 247.14 182.9 242.61 182.96 237.08 C182.97 235.46 182.98 233.83 182.99 232.21 C182.99 231.33 183 230.44 183.01 229.53 C183.15 207.3 182.95 185.06 182.71 162.82 C182.67 159.2 182.63 155.58 182.6 151.96 C182.56 147.62 182.52 143.29 182.47 138.95 C182.45 137.34 182.43 135.72 182.42 134.11 C182.29 117.46 180.69 102.4 168.96 89.56 C161.78 82.97 152.73 78.49 143.02 77.5 C143.29 78.25 143.55 79 143.83 79.78 C147.4 90.11 150.02 100.51 150.02 111.5 C150.35 111.83 150.68 112.16 151.02 112.5 C151.13 114.13 151.16 115.76 151.17 117.39 C151.18 118.98 151.18 118.98 151.19 120.6 C151.2 121.78 151.2 122.95 151.2 124.16 C151.21 125.39 151.21 126.61 151.22 127.88 C151.24 131.97 151.25 136.05 151.26 140.14 C151.27 141.55 151.27 142.96 151.27 144.37 C151.29 151 151.31 157.63 151.32 164.26 C151.33 171.89 151.35 179.52 151.39 187.16 C151.42 193.07 151.44 198.97 151.44 204.88 C151.44 208.41 151.45 211.93 151.48 215.45 C151.51 219.4 151.5 223.35 151.49 227.29 C151.51 229.01 151.51 229.01 151.53 230.77 C151.45 243.41 148.33 254.13 139.36 263.18 C129.2 272.51 118.6 273.17 105.38 272.68 C100.69 272.32 96.99 270.95 93.02 268.5 C92.31 268.08 91.6 267.65 90.87 267.22 C82.96 261.92 77.5 253.19 75.45 243.93 C74.88 239.39 74.92 234.95 74.96 230.38 C74.97 228.26 74.98 226.14 74.99 224.02 C75 222.32 75 222.32 75.01 220.59 C75.12 197.71 75.02 174.83 74.76 151.95 C74.73 148.79 74.7 145.63 74.68 142.47 C74.65 138.71 74.61 134.95 74.56 131.19 C74.54 129.8 74.53 128.42 74.53 127.03 C74.45 112.93 71.54 100.94 61.92 90.14 C52.22 81.02 41.34 77.24 28.26 77.16 C27.34 77.14 26.43 77.13 25.48 77.11 C21.59 77.05 17.7 77.01 13.81 76.97 C10.96 76.94 8.11 76.89 5.26 76.85 C3.94 76.84 3.94 76.84 2.59 76.83 C1.77 76.82 0.95 76.8 0.11 76.79 C-0.61 76.78 -1.33 76.77 -2.07 76.77 C-3.98 76.5 -3.98 76.5 -6.98 74.5 C-8.34 66.89 -8.17 59.13 -8.21 51.42 C-8.22 50.76 -8.22 50.1 -8.23 49.42 C-8.25 45.94 -8.26 42.46 -8.27 38.98 C-8.28 35.39 -8.32 31.81 -8.36 28.22 C-8.38 25.45 -8.39 22.68 -8.39 19.91 C-8.4 17.95 -8.43 15.99 -8.46 14.02 C-8.45 12.24 -8.45 12.24 -8.45 10.41 C-8.45 9.36 -8.46 8.32 -8.46 7.24 C-7.61 2.47 -4.83 0 0 0 Z " transform="translate(66.976318359375,115.498291015625)"/>
 <path d="M0 0 C0.89 0 1.78 0 2.7 0 C4.59 0.01 6.48 0.02 8.37 0.05 C11.21 0.09 14.05 0.09 16.9 0.09 C27.41 0.13 37.58 0.71 47.95 2.46 C47.95 3.12 47.95 3.78 47.95 4.46 C49.6 4.46 51.25 4.46 52.95 4.46 C52.95 4.79 52.95 5.12 52.95 5.46 C52.21 5.4 51.47 5.33 50.71 5.26 C39.01 4.32 27.31 4.13 15.57 3.9 C13.47 3.86 11.37 3.81 9.26 3.77 C4.16 3.66 -0.95 3.56 -6.05 3.46 C-5.72 4.12 -5.39 4.78 -5.05 5.46 C-4.97 7.27 -4.94 9.09 -4.95 10.91 C-4.96 11.98 -4.96 13.06 -4.96 14.17 C-4.97 15.3 -4.98 16.42 -4.99 17.59 C-4.99 18.72 -5 19.86 -5 21.03 C-5.01 23.84 -5.03 26.65 -5.05 29.46 C-9.13 27.9 -12.53 26.08 -16.05 23.46 C-16.05 22.8 -16.05 22.14 -16.05 21.46 C-15.06 21.46 -14.07 21.46 -13.05 21.46 C-13.1 20.28 -13.14 19.1 -13.19 17.88 C-13.23 16.33 -13.27 14.77 -13.3 13.21 C-13.33 12.43 -13.37 11.66 -13.4 10.86 C-13.42 9.72 -13.42 9.72 -13.44 8.57 C-13.46 7.88 -13.48 7.19 -13.5 6.48 C-11.91 -0.59 -5.91 -0.1 0 0 Z " transform="translate(287.05078125,115.5390625)"/>
 <path d="M0 0 C0.87 -0 1.73 -0 2.63 -0.01 C4.46 -0.01 6.3 -0 8.14 0 C10.9 0.02 13.66 0.01 16.42 -0.01 C27.18 -0.02 37.57 0.61 48.2 2.27 C48.2 2.93 48.2 3.59 48.2 4.27 C30.38 3.94 12.56 3.61 -5.8 3.27 C-5.8 11.85 -5.8 20.43 -5.8 29.27 C-8.92 27.7 -11.9 26.2 -14.8 24.27 C-14.8 23.61 -14.8 22.95 -14.8 22.27 C-14.14 22.27 -13.48 22.27 -12.8 22.27 C-12.8 15.67 -12.8 9.07 -12.8 2.27 C-8.3 0.02 -4.89 -0.02 0 0 Z " transform="translate(179.796875,115.734375)"/>
@@ -1343,59 +1466,16 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 <path d="M0 0 C2.31 0.33 4.62 0.66 7 1 C7 1.66 7 2.32 7 3 C8.65 3 10.3 3 12 3 C12 3.33 12 3.66 12 4 C5.07 3.5 5.07 3.5 -2 3 C-1.34 2.67 -0.68 2.34 0 2 C0 1.34 0 0.68 0 0 Z " transform="translate(328,117)"/>
 <path d="M0 0 C3.37 1.44 5.51 3.33 8 6 C7.67 6.66 7.34 7.32 7 8 C5.83 7.05 4.66 6.09 3.5 5.12 C2.85 4.59 2.2 4.06 1.53 3.51 C1.03 3.01 0.52 2.51 0 2 C0 1.34 0 0.68 0 0 Z " transform="translate(393,148)"/>
 <path d="M0 0 C0 0.66 0 1.32 0 2 C-3.3 1.67 -6.6 1.34 -10 1 C-10 0.67 -10 0.34 -10 0 C-6.3 -0.95 -3.7 -0.95 0 0 Z " transform="translate(125,119)"/>
-</svg>
-</div>
-    <div class="brand-name">MAKASNA</div>
-    <span class="brand-pill">GATEWAY</span>
-  </div>
-
-  <!-- Desktop System Stats -->
-  <div class="system-telemetry">
-    <div class="stat-pill">
-      <span class="stat-label">Active</span>
-      <span class="stat-value" id="hdr-active-routes">0 / 0</span>
-    </div>
-    <div class="stat-pill">
-      <span class="stat-label">CPU</span>
-      <span class="stat-value" id="hdr-cpu">--%</span>
-    </div>
-    <div class="stat-pill">
-      <span class="stat-label">RAM</span>
-      <span class="stat-value" id="hdr-ram">--%</span>
-    </div>
-    <div class="stat-pill">
-      <span class="stat-label">Network</span>
-      <span class="stat-value" id="hdr-net">↓ 0.00 / ↑ 0.00 Mbps</span>
-    </div>
-  </div>
-
-  <!-- User Actions -->
-  <div class="user-actions">
-    <div class="user-chip" id="topbar-user-chip" title="Signed-in operator">
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-      <span id="topbar-username">{{ user or 'admin' }}</span>
-    </div>
-    <a href="/download/sop" target="_blank" title="Download Standard Operating Procedure (SOP)">
-      <button type="button" class="btn-icon" style="color:var(--cyan); border-color:rgba(0,229,255,0.3); font-weight:600;">
-        <span class="d-none-mobile">Engineering </span>SOP
-      </button>
-    </a>
-    <a href="/logout"><button type="button" class="btn-logout">Sign Out</button></a>
-  </div>
-</header>
-
-<div class="app-shell">
-  <!-- Desktop Sidebar -->
-  <aside class="sidebar">
-    <div class="nav-item active" id="side-overview" onclick="switchTab(&quot;overview&quot;)"><span>Overview</span></div><div class="nav-item" id="side-routes" onclick="switchTab('routes')">
-      <span>Routes</span>
-    </div>
-    <div class="nav-item" id="side-events" onclick="switchTab('events')">
-      <span>Event Log</span>
-    </div>
-    <div class="nav-item" onclick="openSrtPortModal()">
-      <span>Settings</span>
-    </div>
+</svg></span><span>MAKASNA</span></div>
+    <div class="mk-sidebar-section">MAIN</div>
+    <nav class="mk-sidebar-nav">
+      <button type="button" class="nav-item active" id="side-overview" onclick="switchTab('overview')"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></button>
+      <button type="button" class="nav-item" id="side-routes" onclick="switchTab('routes')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="m10.5 7.5-4 8.5m7-8.5 4 8.5M8 19h8"/></svg><span>Routes</span></button>
+      <button type="button" class="nav-item" id="side-events" onclick="switchTab('events')"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg><span>Event Log</span></button>
+    </nav>
+    <div class="mk-sidebar-section mk-sidebar-system-label">SYSTEM</div>
+    <nav class="mk-sidebar-nav"><button type="button" class="nav-item" id="side-settings" onclick="openSrtPortModal()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.7z"/></svg><span>Settings</span></button></nav>
+    <div class="mk-sidebar-footer"><div class="mk-gateway-icon"><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12a10 10 0 0 1 14 0m-11 3a5 5 0 0 1 8 0M12 19h.01"/></svg></div><div><strong>Gateway <span>Online</span><i></i></strong><small>Uptime <b id="mk-sidebar-uptime">--</b></small></div></div>
   </aside>
 
   <!-- Main Workspace -->
@@ -1419,14 +1499,14 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
         <div class="mk-banner-orbit" aria-hidden="true"></div>
       </div>
       <div class="mk-kpis">
-        <article class="mk-kpi"><span class="mk-kpi-icon">♧</span><div><label>Total Routes</label><strong id="ov-routes">—</strong></div></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">▷</span><div><label>Running Routes</label><strong id="ov-active-routes">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">↑</span><div><label>SRT Publishers</label><strong id="ov-publishers">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
-        <article class="mk-kpi"><span class="mk-kpi-icon">↓</span><div><label>SRT Listeners</label><strong id="ov-listeners">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">ROUTES</span><div><label>Total Routes</label><strong id="ov-routes">—</strong></div></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">ACTIVE</span><div><label>Running Routes</label><strong id="ov-active-routes">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">IN</span><div><label>SRT Publishers</label><strong id="ov-publishers">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
+        <article class="mk-kpi"><span class="mk-kpi-icon">OUT</span><div><label>SRT Listeners</label><strong id="ov-listeners">—</strong></div><i class="mk-bars" aria-hidden="true"></i></article>
       </div>
       <div class="mk-middle">
         <section class="mk-panel mk-telemetry">
-          <header class="mk-panel-head"><h2>▦ &nbsp;System Telemetry</h2><span id="ov-telemetry-state">LIVE</span></header>
+          <header class="mk-panel-head"><h2>System Telemetry</h2><span id="ov-telemetry-state">LIVE</span></header>
           <div class="mk-rings">
             <div class="mk-ring-wrap"><div class="mk-ring" id="ov-cpu-ring"><div><label>CPU</label><strong id="ov-cpu">—</strong></div></div></div>
             <div class="mk-ring-wrap"><div class="mk-ring" id="ov-ram-ring"><div><label>RAM</label><strong id="ov-ram">—</strong></div></div></div>
@@ -1435,26 +1515,26 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
           </div>
         </section>
         <section class="mk-panel mk-network">
-          <header class="mk-panel-head"><h2>⌁ &nbsp;Network Traffic</h2><div class="mk-legend"><span><i></i> RX (Ingest)</span><span><i></i> TX (Egress)</span></div></header>
+          <header class="mk-panel-head"><h2>Network Traffic</h2><div class="mk-legend"><span><i></i> RX (Ingest)</span><span><i></i> TX (Egress)</span></div></header>
           <div class="mk-chart-wrap"><div class="mk-chart-y"><span>Mbps</span><span id="ov-chart-y-max">—</span><span id="ov-chart-y-mid">—</span><span>0</span></div><svg id="ov-network-chart" viewBox="0 0 600 150" preserveAspectRatio="none" role="img" aria-label="Live RX and TX network traffic chart"><path class="mk-chart-grid" d="M0 20H600 M0 57H600 M0 94H600 M0 130H600"/><path id="ov-rx-area" class="mk-rx-area" d=""/><path id="ov-rx-line" class="mk-rx-line" d=""/><path id="ov-tx-area" class="mk-tx-area" d=""/><path id="ov-tx-line" class="mk-tx-line" d=""/></svg></div>
           <div class="mk-chart-times"><span id="ov-chart-time-start">Waiting for samples</span><span id="ov-chart-time-end">—</span></div>
         </section>
       </div>
       <div class="mk-bottom">
         <section class="mk-panel mk-connections">
-          <header class="mk-panel-head"><h2>◉ &nbsp;Live SRT Connections</h2><div class="mk-tabs"><button class="active" id="ov-tab-publishers" onclick="setOverviewConnectionTab('publishers')">Publishers (<span id="ov-pub-tab-count">0</span>)</button><button id="ov-tab-listeners" onclick="setOverviewConnectionTab('listeners')">Listeners (<span id="ov-read-tab-count">0</span>)</button></div></header>
+          <header class="mk-panel-head"><h2>Live SRT Connections</h2><div class="mk-tabs"><button class="active" id="ov-tab-publishers" onclick="setOverviewConnectionTab('publishers')">Publishers (<span id="ov-pub-tab-count">0</span>)</button><button id="ov-tab-listeners" onclick="setOverviewConnectionTab('listeners')">Listeners (<span id="ov-read-tab-count">0</span>)</button></div></header>
           <div class="mk-table-scroll"><table class="mk-table"><thead><tr><th>#</th><th>Source</th><th>Mode</th><th>Bitrate</th><th>RTT</th><th>Loss</th></tr></thead><tbody id="ov-connections-body"><tr><td colspan="6" class="mk-empty">Waiting for SRT connections…</td></tr></tbody></table></div>
         </section>
         <section class="mk-panel mk-events">
-          <header class="mk-panel-head"><h2>▤ &nbsp;Recent Events</h2><button class="mk-view-all" onclick="switchTab('events')">View All →</button></header>
+          <header class="mk-panel-head"><h2>Recent Events</h2><button class="mk-view-all" onclick="switchTab('events')">View All →</button></header>
           <div id="ov-recent-events" class="mk-event-list"><div class="mk-empty">Loading recent events…</div></div>
         </section>
         <section class="mk-panel mk-operations">
-          <header class="mk-panel-head"><h2>ϟ &nbsp;Operations</h2></header>
+          <header class="mk-panel-head"><h2>Operations</h2></header>
           <div class="mk-operation-grid">
-            <button onclick="switchTab('routes')"><b>♧</b><span><strong>Routes</strong><small>Manage routing and destinations</small></span><i>→</i></button>
-            <button onclick="switchTab('events')"><b>▤</b><span><strong>Event Log</strong><small>View system activities</small></span><i>→</i></button>
-            <button onclick="openSrtPortModal()"><b>⚙</b><span><strong>Settings</strong><small>Configure gateway and system</small></span><i>→</i></button>
+            <button onclick="switchTab('routes')"><b>ROUTES</b><span><strong>Routes</strong><small>Manage routing and destinations</small></span><i>→</i></button>
+            <button onclick="switchTab('events')"><b>EVENTS</b><span><strong>Event Log</strong><small>View system activities</small></span><i>→</i></button>
+            <button onclick="openSrtPortModal()"><b>SETUP</b><span><strong>Settings</strong><small>Configure gateway and system</small></span><i>→</i></button>
           </div>
           <div class="mk-gateway-status"><span class="mk-status-dot"></span><strong>Gateway Online</strong><small id="ov-gateway-uptime">System telemetry connected</small></div>
         </section>
@@ -1467,29 +1547,14 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
           <h1>Routes Workspace</h1>
           <p>The route is the unit of operation. Configure sources, destination fan-out, and failover.</p>
         </div>
-        <button class="btn-primary" onclick="openAddRouteModal()">
-          <span>+ Add Route</span>
+        <button class="btn-icon" type="button" onclick="openConnectionUrlsModal()">
+          <span>SRT Connection Endpoints &amp; URLs</span>
         </button>
       </div>
 
       <!-- SRT LIVE TRAFFIC & CLIENT CONNECTIONS MONITOR CARD -->
       <div style="background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px 20px; margin-bottom:20px; display:flex; flex-direction:column; gap:12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <div style="display:flex; align-items:center; gap:10px;">
-            <div class="dot dot-green" id="inbound-pulse-dot"></div>
-            <div>
-              <div style="font-weight:700; font-size:13.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--cyan);">SRT Live Ingest &amp; Listeners Monitor</div>
-              <div style="font-size:11.5px; color:var(--muted);">Live monitoring of Ingest Publishers (Source Encoders) and Connected Downstream Listeners (Receivers / vMix / VLC)</div>
-            </div>
-          </div>
-          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
-            <span class="tag tag-input" id="inbound-publishers-badge">0 INGEST IN</span>
-            <span class="tag tag-reader" id="inbound-readers-badge">0 LISTENERS OUT</span>
-            <span class="tag tag-output" id="inbound-bitrate-badge">↓ 0.00 | ↑ 0.00 Mbps</span>
-            <span class="tag tag-active-src" id="inbound-port-badge">PORT 8890</span>
-            <button class="btn-icon" style="font-size:11.5px; color:var(--cyan); border-color:rgba(0,229,255,0.3); font-weight:600;" onclick="openConnectionUrlsModal()">Connection URLs (OBS / VLC / vMix)</button>
-          </div>
-        </div>
+        <div class="srt-monitor-heading"><div class="srt-monitor-title"><span class="dot dot-green" id="inbound-pulse-dot"></span><div><strong>SRT Connection Monitor</strong><span>Incoming publishers and connected listeners</span></div></div></div>
 
         <!-- Subtabs: Ingest vs Listeners -->
         <div class="srt-subtabs-bar">
@@ -2596,7 +2661,9 @@ async function pollInboundSrt() {
                   <a href="/preview/${encodeURIComponent(pub.preview_stream_id || pub.stream_id)}?engine=webrtc" target="_blank" class="btn-icon" style="color:#fff; border-color:rgba(255,255,255,0.25); font-weight:600; text-decoration:none; display:inline-flex; align-items:center; padding:6px 12px; flex-shrink:0; white-space:nowrap;">Full Player</a>
                   ${pub.routed
                     ? `<span class="tag tag-active-src" style="flex-shrink:0; padding:6px 10px; white-space:nowrap;" title="Active on route: ${escapeHtml(pub.route_name)}">ROUTED (${escapeHtml(pub.route_name)})</span>`
-                    : `<button class="btn-icon" style="color:var(--amber); font-weight:600; padding:6px 12px; flex-shrink:0; white-space:nowrap;" onclick="adoptStreamToRoute('${escapeHtml(pub.stream_id)}')">+ Route</button>`
+                    : (/^(publish:)?standby_slate$/i.test(String(pub.stream_id || '').trim())
+                      ? `<span class="tag" style="flex-shrink:0; padding:6px 10px; white-space:nowrap;">LOCAL STANDBY</span>`
+                      : `<button class="btn-icon" style="color:var(--amber); font-weight:600; padding:6px 12px; flex-shrink:0; white-space:nowrap;" onclick="adoptStreamToRoute('${escapeHtml(pub.stream_id)}')">Add to Route</button>`)
                   }
                 </div>
               </td>
@@ -4982,5 +5049,46 @@ function escapeHtml(str) {
 </style>
 
 <script src="/static/routes-topology.js"></script>
+
+<script>
+(function(){
+ const button=document.getElementById('mk-notification-button'),panel=document.getElementById('mk-notification-popover'),list=document.getElementById('mk-notification-events');
+ if(!button||!panel||!list)return;
+ let loaded=false;
+ async function loadRecent(){
+  list.innerHTML='<p>Loading recent events...</p>';
+  try{
+   const data=await api('/api/events?limit=6'),events=data.events||[];
+   list.innerHTML=events.length?events.slice(0,6).map(ev=>{
+    const severity=String(ev.severity||'info').toLowerCase();
+    const message=escapeHtml(String(ev.message||ev.route_name||ev.route_id||'Gateway event'));
+    const time=ev.timestamp?new Date(ev.timestamp).toLocaleTimeString('en-GB',{hour12:false}):'—';
+    return '<div><i class="'+(severity==='warning'?'warning':severity==='error'?'error':'')+'"></i><span>'+message+'</span><time>'+time+'</time></div>';
+   }).join(''):'<p>No recent events recorded.</p>';
+   document.getElementById('mk-notification-indicator').style.display=events.length?'block':'none';loaded=true;
+  }catch(e){list.innerHTML='<p>Unable to load recent events.</p>';}
+ }
+ button.addEventListener('click',async()=>{
+  const opening=panel.hidden;panel.hidden=!opening;button.setAttribute('aria-expanded',String(opening));
+  if(opening){loaded=false;await loadRecent();}
+ });
+ document.getElementById('mk-notification-viewall').addEventListener('click',()=>{panel.hidden=true;button.setAttribute('aria-expanded','false');switchTab('events');});
+ document.addEventListener('click',e=>{if(!e.target.closest('.mk-notification-wrap')){panel.hidden=true;button.setAttribute('aria-expanded','false');}});
+ const originalSwitch=window.switchTab;
+ window.switchTab=function(tab){
+  if(typeof originalSwitch==='function')originalSwitch(tab);
+  const titles={overview:['Overview','Broadcast Gateway Operations Console'],routes:['Routes','Manage broadcast routes, sources, failover, and multi-destination distribution.'],events:['Event Log','Audit trail of route transitions, failover actions, and pipeline events.']};
+  const value=titles[tab]||titles.overview;
+  document.getElementById('mk-page-title').textContent=value[0];document.getElementById('mk-page-subtitle').textContent=value[1];
+ };
+ async function updateUptime(){
+  try{const d=await api('/api/system/stats');const s=d.stats||{};const raw=s.uptime_seconds??s.uptime??null;if(raw==null)return;
+   const sec=Number(raw),days=Math.floor(sec/86400),hours=Math.floor(sec%86400/3600),mins=Math.floor(sec%3600/60);
+   document.getElementById('mk-sidebar-uptime').textContent=days+'d '+hours+'h '+mins+'m';
+  }catch(e){}
+ }
+ updateUptime();setInterval(updateUptime,60000);
+})();
+</script>
 </body>
 </html>
