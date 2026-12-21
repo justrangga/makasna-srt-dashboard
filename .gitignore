@@ -15,6 +15,9 @@ routes.json
 routes.json.lock
 events.json
 events.json.lock
+share_links.json
+share_links.json.lock
+share_links.json.tmp.*
 overlay_config.json
 recordings/
 graphify/
@@ -38,3 +41,18 @@ mobile-app/build/
 mobile-app/.dart_tool/
 recordings_meta.json
 auth_config.json
+
+# Per-client streaming credentials (hashes and session references)
+client_credentials.json
+client_credentials.json.*
+
+# Dashboard security state (login throttling; contains hashed IP/account keys)
+security_state.sqlite3
+security_state.sqlite3-*
+
+# Anti-abuse runtime state (hashed connection-attempt keys only)
+resource_state.sqlite3
+resource_state.sqlite3-*
+data/
+*.sqlite3
+*.lock

@@ -1,35 +1,39 @@
 # Playout & Distribution Guide
 
-Makasna Gateway supports concurrent multi-destination egress with zero-copy passthrough or selective transcoding and audio channel mapping.
+Makasna supports authenticated SRT egress through MediaMTX, external SRT Caller destinations, RTMP/RTMPS destinations, and browser monitoring through revocable Private Monitor Links.
 
----
+## 1. Authenticated SRT Output
 
-## 1. SLS Multi-Client Hub (Port `12105` — TV Pool)
+1. Add **SRT Gateway Output (Authenticated Read)** to the route. This output publishes to a route-specific MediaMTX path on UDP `8890`; it does not open a dedicated listener port.
+2. Open **Settings → Streaming Client Access**, create a separate client identity for each receiver, select the route, and grant **Read** only.
+3. Copy the generated receiver Stream ID. Its format is:
 
-Use when hardware decoders lack an SRT `Stream ID` field or when many receivers pull simultaneously:
-* **Route Destination:** `SRT Listener` on port `12105` (the engine feeds local SLS via `srt://127.0.0.1:12105?mode=caller&streamid=uplive/live/stream`).
-* **Decoder Setup:** `SRT Caller`, **Host:** `SERVER_IP`, **Port:** `12105`, **Stream ID:** *(empty)*, **Passphrase:** *(empty)*, **Latency:** `200–2000 ms`.
-* **Live Telemetry:** SLS reports active receivers every 2 seconds to `/api/sls/stat`; clients appear under **Active Listeners** (`HUB_SLS:12105`) only while a hub route is running.
+   ```text
+   read:ROUTE_PATH:USERNAME:PASSWORD
+   ```
 
----
+4. Configure the receiver as SRT Caller to `SERVER_IP:8890` using that exact Stream ID.
 
-## 2. Dedicated 1:1 Listeners (Ports `12106–12150`)
+A receiver with a Publish-only credential is rejected. A receiver without a Read grant for the route is rejected even if it knows the path.
 
-For isolated point-to-point receivers:
-* **Route Destination:** `SRT Listener` on a dedicated port (`12106+`, optional AES passphrase).
-* **Decoder Setup:** `SRT Caller` to `SERVER_IP:<PORT>` with an empty Stream ID.
+## 2. Direct SRT Local
 
----
+The `srt_local` destination republishes a processed route output to a custom local MediaMTX path. External receivers still require a client identity with `Read` permission for that route. The dashboard displays the exact path/Stream ID when the receiver credential is created.
 
-## 3. MediaMTX Stream ID Pull (Port `8890`) & Direct SRT Local
+## 3. External SRT Caller and RTMP/RTMPS
 
-* **vMix / VLC / Software Receivers:** Pull directly from MediaMTX using `srt://SERVER_IP:8890?streamid=read:STREAM_NAME`.
-* **Direct SRT Local (`srt_local`):** Republishes a processed route output back into local MediaMTX (`publish:<stream_id>`) so browsers (WebRTC/HLS) and `read:` clients can consume the routed stream.
+- **SRT Caller:** pushes the route to a remote SRT server configured by the operator. The remote server's credentials and admission rules remain the operator's responsibility.
+- **RTMP/RTMPS:** pushes to the configured target URL and stream key. Protect those destination secrets and rotate them if exposed.
 
----
+## 4. Browser Monitoring
 
-## 4. RTMP / RTMPS & Media Processing
+Use **Routes → Share Monitor** to create a route-specific HLS/WebRTC link with a custom expiry. The bearer link is separate from streaming client credentials; anyone holding it can view until expiry or revocation. Share only over HTTPS.
 
-* **Video:** Defaults to `-c:v copy` (zero-copy). Optional transcode supports bitrate control, resolution scaling (`1080p`, `720p`, `576p`, `480p`), deinterlacing (`bwdif=mode=1`), and FPS conversion (`25`, `30`, `50`, `60`).
-* **Audio Track & Channel Mapping:** Select `audio_track` index or extract stereo pairs / split mono channels (`ch1_ch2`, `ch3_ch4`, `ch5_ch6`, `ch7_ch8`, `ch1_mono`–`ch4_mono`, or custom `pan=`).
-* **RTMP Audio Compatibility:** FLV/RTMP targets automatically transcode audio to AAC (`48 kHz`) when needed so MP2/AC3 broadcast feeds do not break CDN muxing.
+## 5. Legacy SLS and Dedicated Listener Ports
+
+SLS `12105/UDP` and FFmpeg dedicated listeners `12106–12150/UDP` are retired from public distribution because they do not enforce Makasna per-client identity and route/action permissions. Do not open these ports or provide their old empty-Stream-ID receiver URLs. See [SLS Hub Setup](SLS-Hub-Setup.md) for migration guidance.
+
+## 6. Media Processing
+
+- Video defaults to `-c:v copy` where possible; optional transcoding supports scaling, deinterlacing, FPS conversion, and bitrate control.
+- Audio supports track selection, channel mapping, and AAC encoding for RTMP/FLV compatibility.

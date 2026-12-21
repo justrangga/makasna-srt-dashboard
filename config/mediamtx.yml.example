@@ -7,24 +7,43 @@ udpMaxPayloadSize: 1472
 
 api: yes
 apiAddress: 127.0.0.1:9997
+# Delegate all streaming authentication to Makasna. Keep the callback on loopback.
+# Makasna checks username/password (or token where supported), action, protocol,
+# MediaMTX path, expiry, revocation, and per-route grants. Do not exclude media actions.
+authMethod: http
+authHTTPAddress: http://127.0.0.1:8080/api/mediamtx/auth?key=REPLACE_WITH_MEDIAMTX_AUTH_SECRET
+# The Control API is loopback-only; all media actions remain authenticated.
+authHTTPExclude: [
+  { action: api }
+]
 metrics: no
 pprof: no
 playback: no
 
+# RTSP and RTMP use the same loopback HTTP authorization callback above.
+# Keep RTSP TCP-only unless UDP RTP/RTCP firewall ranges are explicitly designed.
 rtsp: yes
 rtspAddress: :8554
 rtspTransports: [tcp]
 rtmp: yes
 rtmpAddress: :1935
+# RTMPS/RTSPS TLS must be configured explicitly at a trusted TLS proxy or in
+# MediaMTX for the deployed version; an auth allowlist does not enable encryption.
 hls: yes
+hlsAddress: 127.0.0.1:8888
 webrtc: yes
+webrtcAddress: 127.0.0.1:8889
+# Public ICE media transport; WHEP signaling remains on localhost behind Makasna.
+webrtcLocalUDPAddress: :8189
 srt: yes
+# Native SRT endpoint for Stream-ID-capable clients. Hardware without Stream ID uses the separate FFmpeg compatibility service.
 srtAddress: :8890
 
 pathDefaults:
   source: publisher
   sourceOnDemand: no
   record: no
+  # Reject a second publisher while a publisher is already active on the same path.
   overridePublisher: no
 
 paths:

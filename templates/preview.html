@@ -6,7 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#06070a" />
-  <title>Confidence Monitor · {{ stream_name }} | Makasna Broadcast Gateway</title>
+  <meta name="referrer" content="no-referrer" />
+  <title>Confidence Monitor · {{ route_name|default(stream_name) }} | Makasna Broadcast Gateway</title>
   <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
@@ -330,10 +331,8 @@
   <!-- Top Bar -->
   <div class="top-bar">
     <div class="brand-title">
-      <button class="btn-action" onclick="goBack()" title="Back to Dashboard">
-        ← Back
-      </button>
-      <span class="stream-label">{{ stream_name }}</span>
+      {% if not public_monitor %}<button class="btn-action" onclick="goBack()" title="Back to Dashboard">← Back</button>{% endif %}
+      <span class="stream-label">{{ route_name|default(stream_name) }}</span>
     </div>
 
     <!-- Engine Switcher -->
@@ -405,8 +404,12 @@
   </div>
 
   <script>
-    const streamName = "{{ stream_name }}";
-    const hlsStreamUrl = "/hls/" + encodeURIComponent(streamName) + "/index.m3u8";
+    const streamName = {{ stream_name|tojson }};
+    const shareToken = {{ share_token|default(none)|tojson }};
+    const publicMonitor = {{ public_monitor|default(false)|tojson }};
+    const hlsStreamUrl = shareToken
+      ? `/share/${encodeURIComponent(shareToken)}/hls/${encodeURIComponent(streamName)}/index.m3u8`
+      : `/hls/${encodeURIComponent(streamName)}/index.m3u8`;
     const video = document.getElementById('player');
     const tapOverlay = document.getElementById('tap-overlay');
     const liveIndicator = document.getElementById('live-indicator');
@@ -430,7 +433,26 @@
     let previousBytesReceived = null;
     let previousBytesTime = null;
 
-
+    // WebRTC media continues over UDP after WHEP negotiation. Revalidate the
+    // bearer link periodically so expiry/revocation also closes active sessions.
+    if (publicMonitor && shareToken) {
+      const shareValidationTimer = window.setInterval(async () => {
+        try {
+          const response = await fetch(`/share/${encodeURIComponent(shareToken)}/validate`, {cache: 'no-store'});
+          if (!response.ok) {
+            window.clearInterval(shareValidationTimer);
+            if (peerConnection) { try { peerConnection.close(); } catch (e) {} peerConnection = null; }
+            if (hlsInstance) { try { hlsInstance.destroy(); } catch (e) {} hlsInstance = null; }
+            video.pause(); video.srcObject = null; video.removeAttribute('src'); video.load();
+            const notice = document.getElementById('notice-text');
+            if (notice) notice.textContent = 'This monitor link has expired or been revoked.';
+            document.getElementById('notice-banner').style.display = 'block';
+            setStatus('ACCESS REVOKED', 'error');
+          }
+        } catch (e) { /* transient network errors do not revoke the link */ }
+      }, 15000);
+      window.addEventListener('pagehide', () => window.clearInterval(shareValidationTimer), {once: true});
+    }
 
     function setMetric(id, value) {
       const node = document.getElementById(id);
@@ -637,11 +659,10 @@
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
 
-        // Try WHEP proxy first (same port 8080), then fallback to direct port 8889
-        const whepUrls = [
-          `/whep/${encodeURIComponent(streamName)}/whep`,
-          `http://${window.location.hostname}:8889/${encodeURIComponent(streamName)}/whep`
-        ];
+        // All signaling goes through the dashboard proxy so access policy cannot be bypassed.
+        const whepUrls = [shareToken
+          ? `/share/${encodeURIComponent(shareToken)}/whep/${encodeURIComponent(streamName)}/whep`
+          : `/whep/${encodeURIComponent(streamName)}/whep`];
 
         let answerSdp = null;
         let lastError = null;

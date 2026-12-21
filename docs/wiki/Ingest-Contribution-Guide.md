@@ -1,47 +1,41 @@
 # Ingest Contribution Guide
 
-Field encoders and external feeds can enter the gateway via SRT, RTMP, or Direct Stream URLs.
+Field encoders and external feeds can enter the gateway via authenticated SRT, RTMP, RTSP, or configured Direct Stream URLs.
 
----
+## 1. Authenticated SRT Push
 
-## 1. OBS Studio (SRT Push)
+1. Create the route in Makasna and select **SRT Listener (Authenticated Client Push)** as the input mode. The route creates a dedicated MediaMTX ingest path; no direct FFmpeg listener socket is opened.
+2. Open **Settings → Streaming Client Access**, create a unique client identity, select the route, and grant **Publish** only.
+3. Copy the username, password, and exact SRT Stream ID returned by the dashboard. The password is shown only once.
+4. Configure the encoder as SRT Caller to `SERVER_IP:8890` with the supplied Stream ID. Its format is:
 
-1. Open **Settings** > **Stream** and select **Service:** `Custom...`.
-2. Set **Server** to:
    ```text
-   srt://SERVER_IP:8890?streamid=publish:STREAM_NAME&latency=2000000
+   publish:ROUTE_PATH:USERNAME:PASSWORD
    ```
-3. Leave **Stream Key** blank.
-4. In **Output** > **Streaming**:
-   * **Rate Control:** `CBR`
-   * **Keyframe Interval:** `2 s` (strict closed GOP)
-   * **CPU Preset:** `veryfast` (x264) or `P4/P5` (NVENC)
-   * **B-frames:** `0`
 
----
+   Example URL format: `srt://SERVER_IP:8890?streamid=publish:ROUTE_PATH:USERNAME:PASSWORD&latency=2000000`.
 
-## 2. vMix (SRT Push)
+5. Do not reuse credentials on another encoder. A client with only `Read` permission cannot publish.
 
-1. Open **External / Stream** settings and choose **Destination:** `SRT`.
-2. Set **Type:** `Caller`, **Hostname:** `SERVER_IP`, **Port:** `8890`, **Latency:** `2000` ms, **Stream ID:** `publish:STREAM_NAME` *(omit `streamid=`)*.
+## 2. OBS Studio and vMix
 
----
+- **OBS:** Service `Custom`; server URL `srt://SERVER_IP:8890?streamid=publish:ROUTE_PATH:USERNAME:PASSWORD&latency=2000000`.
+- **vMix:** Type `Caller`, Hostname `SERVER_IP`, Port `8890`, Stream ID `publish:ROUTE_PATH:USERNAME:PASSWORD`.
+- **Hardware encoders:** use SRT Caller, UDP `8890`, the exact dashboard-issued Stream ID, and a latency appropriate to the network RTT.
 
-## 3. Hardware Encoders (Kiloview, Haivision, LiveU, Teradek)
+## 3. Other Input Types
 
-| Field | Value |
-|:---|:---|
-| **Protocol** | SRT Caller (Push) |
-| **Server Address** | `SERVER_IP` |
-| **Port** | `8890` |
-| **Stream ID** | `publish:STREAM_NAME` |
-| **Passphrase** | *(Optional AES passphrase)* |
-| **Latency** | `1500 – 2500 ms` (adjust per RTT) |
-| **Payload Size** | `1316` bytes |
+- **SRT Caller:** pulls an external SRT source. This is a server-side source configuration, not a client publish grant.
+- **Direct Stream:** pulls configured HLS, RTMP, RTSP, HTTP-TS, or supported web live URLs.
+- **Server RTMP:** use the route's generated RTMP path and a client identity with `Publish` permission.
+- **SRT Listener:** this legacy input type is now a MediaMTX-backed authenticated path. It no longer binds a raw FFmpeg UDP listener.
 
----
+## 4. Client Access Rules
 
-## 4. Direct Stream & Server RTMP Inputs
-
-* **Direct Stream (`direct_url`):** Pulls public HLS (`.m3u8`), RTMP, RTSP, HTTP-TS, or supported web live URLs (YouTube Live, Twitch, Vimeo, Dailymotion via `yt-dlp`).
-* **Server RTMP (`rtmp_server`):** Push from OBS/encoder to `rtmp://SERVER_IP:1935/live` using the route's generated Stream Key.
+- Each encoder gets its own generated username/password and route/action grant.
+- `ROUTE_PATH` must match the exact Stream ID shown by the dashboard. Random paths and guessed names are rejected.
+- Publish-only credentials cannot read; read-only credentials cannot publish.
+- `overridePublisher: no` prevents a second publisher from replacing a currently active publisher. Admins should grant Publish to only the designated encoder for each route.
+- RTMP/RTSP access is also checked by MediaMTX's external authorization callback.
+- Private Monitor Links are separate viewer links; they do not replace client ingest credentials.
+- Never send credentials over plain HTTP or an untrusted network. Use an encrypted VPN or secure transport.

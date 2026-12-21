@@ -19,14 +19,14 @@
                              ▼
                     MEDIAMTX CORE ENGINE
    • SRT Ingest (:8890 UDP)      • RTMP Ingest (:1935 TCP)
-   • RTSP Server (:8554 TCP)     • HLS fMP4 (:8888 TCP)
-   • WebRTC WHEP (:8889 TCP/UDP) • Control API (127.0.0.1:9997)
+   • RTSP Server (:8554 TCP)     • HLS proxy target (127.0.0.1:8888)
+   • WHEP signaling (127.0.0.1:8889) • WebRTC ICE media (:8189 UDP)
              │                                │
              │ Telemetry & Preview            │ FFmpeg Route Pipelines
              ▼                                ▼
   MAKASNA DASHBOARD (Gunicorn :8080) ──▶ MULTI-DESTINATION FAN-OUT
-  • Overview Operations Console          • SRT Caller / Dedicated Listeners (12106+)
-  • Interactive SVG Topology & Wizard    • SLS TV Pool Hub (:12105 UDP, no Stream ID)
+  • Overview Operations Console          • Authenticated SRT Gateway Egress (:8890)
+  • Interactive SVG Topology & Wizard    • Per-client Publish / Read Authorization
   • Multi-Worker Leader IPC & Failover   • RTMP / RTMPS (Auto MP2/AC3 -> AAC)
   • Event Log & Multi-Operator Auth      • Direct SRT Local (MediaMTX republish)
 ```
@@ -36,21 +36,35 @@
 ## Core Capabilities
 
 ### 1. Ingest, Failover & Supervision
-* **Input Modes:** `SRT Caller`, `Direct Stream` (HLS, RTMP, RTSP, HTTP-TS, plus YouTube/Twitch via `yt-dlp`), `Server RTMP` (`:1935` with generated stream key), plus API support for `SRT Listener`, `SRT Rendezvous`, `Local MediaMTX`, and `UDP`.
+* **Input Modes:** `SRT Caller`, authenticated `SRT Listener` (MediaMTX-generated per-route ingest path), `Direct Stream` (HLS, RTMP, RTSP, HTTP-TS, plus supported web live URLs via `yt-dlp`), `Server RTMP` (`:1935` with generated stream key plus per-client credentials), plus API support for `SRT Rendezvous`, `Local MediaMTX`, and `UDP`.
 * **Hot-Standby Failover:** Independent Primary and Secondary inputs with `Auto Failover` or `Manual Switch` policies, exponential backoff circuit breaker, and automatic `STANDBY_SLATE` (`sls-slate.service`) idle-graphics fallback when sources go offline.
 * **Live Probing (`ffprobe`):** Inspect codecs, resolution, and audio streams before starting a route.
 * **Multi-Worker Leader IPC:** Gunicorn runs `--workers 3 --threads 4 --worker-class gthread` so HLS/WHEP proxies stay non-blocking while a single elected supervisor leader coordinates FFmpeg lifecycles, SLS telemetry, and event logs over Unix socket RPC.
 
 ### 2. Multi-Destination Fan-Out & Transcoding
-* **Egress Targets:** Simultaneous fan-out to `SRT Caller`, `SRT Listener` (SLS TV Pool `:12105` or dedicated 1:1 listeners `12106–12150`), `Direct SRT Local`, and `RTMP / RTMPS`.
+* **Egress Targets:** Simultaneous fan-out to external `SRT Caller`, authenticated MediaMTX SRT output paths (`:8890`), `Direct SRT Local`, and `RTMP / RTMPS`.
 * **Zero-Copy & Video Processing:** Default `-c:v copy` passthrough, or optional transcoding (`libx264`/codec, bitrate, scaling `1080p`/`720p`/`576p`/`480p`, `bwdif` deinterlace, FPS conversion).
-* **Audio Track & Channel Mapping:** Multi-track selection (`audio_track`), stereo/mono channel extraction (`ch1_ch2`, `ch3_ch4`, `ch5_ch6`, `ch7_ch8`, `ch1_mono`–`ch4_mono`, custom `pan=`), and automatic AAC transcoding for RTMP/FLV outputs.
-* **SLS TV Pool Hub (`12105`):** Serves concurrent hardware decoders that lack SRT `Stream ID` support via empty-streamid fallback (`live/live/stream`) and live player telemetry (`/api/sls/stat`).
+* **Audio Track & Channel Mapping:** Multi-track selection (`audio_track`) and fixed stereo/mono channel mappings (`ch1_ch2`, `ch3_ch4`, `ch5_ch6`, `ch7_ch8`, `ch1_mono`–`ch4_mono`). Arbitrary FFmpeg filter expressions are not accepted from API input. RTMP/FLV outputs use AAC transcoding.
+* **Legacy SLS retirement:** SLS `12105` and raw FFmpeg listener ports `12106–12150` are retired from public distribution. Receivers must use individual credentials and authenticated MediaMTX `read:` Stream IDs.
 
 ### 3. Operations Console & Security
 * **Web UI:** `Overview` (live CPU/RAM/network chart, inbound/egress connections, recent events), `Routes` (interactive SVG Topology + List view, Route Inspector, 5-step Guided Route Wizard, Clone/Restart/Switch Source), `Event Log`, and `Settings` (MediaMTX SRT port, multi-operator accounts, SOP PDF download).
-* **Preview & Diagnostics:** Built-in WebRTC (WHEP) and fMP4 HLS players (`/preview/<stream>` and Telemetry modal), ICMP ping diagnostics (`/api/diagnostics/ping`), and public read-only health check (`/diag`).
-* **First-Run Setup & Auth:** `/setup` wizard stores Scrypt/PBKDF2 hashed credentials in `auth_config.json` (`0600`) with support for multiple operator accounts.
+* **Preview & Diagnostics:** Admin-only WebRTC (WHEP) and fMP4 HLS previews, plus revocable per-route Private Monitor Links with custom expiry for public HLS and WebRTC playback. Link tokens are stored as hashes and grant access to one route only. Treat each link as a password and share only over HTTPS. ICMP ping diagnostics (`/api/diagnostics/ping`) and authenticated diagnostic details (`/diag`).
+* **First-Run Setup & Auth:** `/setup` wizard stores PBKDF2-hashed operator credentials in `auth_config.json` (`0600`).
+* **Dashboard Hardening:** all browser state-changing requests require session-bound CSRF tokens; login attempts are rate-limited (5 failures per 15 minutes per IP/account key) in `security_state.sqlite3` (`0600`). Operator sessions use a 30-minute idle timeout and a 12-hour absolute timeout, or 7 days with Remember Me. Password changes revoke existing sessions. A stable `SECRET_KEY` of at least 32 characters is mandatory across all Gunicorn workers.
+* **Universal Device Inventory:** The Access workspace combines native client credentials and dedicated SRT gateway endpoints with secret-free status, protocol, route, and direction summaries. RTMP and RTSP media actions use the same MediaMTX external authorization callback and exact per-client protocol grants. RTMPS/RTSPS require separately configured TLS listeners/proxies; an allowlist entry alone does not enable TLS.
+* **Per-Client Streaming Access:** Admin-created client identities have unique generated credentials and explicit per-route `publish` / `read` permissions. MediaMTX delegates authentication to the dashboard callback for SRT, RTMP, RTSP, HLS, and WebRTC. Client passwords are hashed in `client_credentials.json` (`0600`) and shown only once; revocation attempts to kick tracked active MediaMTX sessions. Legacy SRT Listener route inputs/outputs are migrated to generated MediaMTX paths; SLS and raw dedicated listener ports are retired from public routing.
+* **Outbound API & FFmpeg Security:** External URLs are restricted to supported media protocols and globally routable destinations by default. Private/LAN media sources require an explicit `MAKASNA_ALLOWED_NETWORK_CIDRS` allowlist. FFmpeg codec, preset, scale, frame rate, and audio mapping inputs use fixed allowlists; input protocol whitelists prevent nested playlists from opening local-file protocols. Probe responses and FFmpeg logs redact URL credentials and stream keys.
+* **Runtime Separation:** Source and virtualenv remain root-owned/read-only to the service account. Mutable JSON/SQLite state lives under `/var/lib/makasna`; logs live under `/var/log/makasna`. Legacy state files are copied once into the data directory without overwriting existing destination files.
+* **Monitoring & Recovery:** Authenticated `/api/system/health` reports SQLite integrity checks and supervisor availability. The supervisor uses bounded shutdown handling for FFmpeg process groups, flushes event state, and checkpoints SQLite WAL databases on clean exit. Operations documentation covers coordinated state/log backup, restore, and post-recovery verification.
+
+
+### 4. Universal Master Timecode Foundation (Batch 13R)
+* **Generic Production Reference:** SQLite-backed UTC epoch with a host monotonic anchor, shared across Gunicorn workers. It is sport-agnostic and intended as a common reference for live production systems.
+* **Rational Frame Rate:** Configurable numerator/denominator (default `50/1`), frame index, session ID, revision, and audit history. A new production session creates a new epoch.
+* **Recovery:** A host reboot invalidates the previous monotonic anchor; the service starts a new time epoch and records the transition rather than pretending continuity.
+* **API:** Authenticated `GET/POST /api/timecode` and `GET /api/timecode/audit`. Mutating calls require an authenticated operator session and CSRF token.
+* **Important Limitation:** This is a Makasna master reference clock, not SMPTE LTC/VITC, not a camera capture timestamp, and not SRT metadata injection. Each camera/video stream still needs trustworthy frame timestamps that can be related to this epoch. vMix integration, Jakarta buffering, frame matching, and DeckLink validation are separate future work.
 
 ---
 
@@ -62,17 +76,18 @@
 | **8890** | UDP | MediaMTX SRT | Primary SRT ingest (`publish:`) and egress (`read:`) |
 | **1935** | TCP | MediaMTX RTMP | RTMP ingest |
 | **8554** | TCP | MediaMTX RTSP | Internal/local RTSP stream relay |
-| **8888** | TCP | MediaMTX HLS | Low-latency fMP4 HLS engine |
-| **8889** | TCP/UDP | MediaMTX WebRTC | WHEP signaling (TCP) and media transport (UDP) |
+| **8888** | TCP | MediaMTX HLS | Localhost only; accessed through Private Monitor proxy |
+| **8889** | TCP | MediaMTX WHEP | Localhost only; signaling accessed through Private Monitor proxy |
+| **8189** | UDP | MediaMTX WebRTC ICE | Public WebRTC media transport after authorized WHEP negotiation |
 | **9997** | TCP | MediaMTX Control API | Localhost-only (`127.0.0.1`) telemetry and config API |
-| **12105** | UDP | SLS Multi-Client Hub | Concurrent decoder pulls without Stream ID (TV Pool) |
-| **12106–12150** | UDP | Dedicated Route Listeners | 1:1 point-to-point SRT listener sockets |
+| **12105** | UDP | Legacy SLS | Retired; do not expose |
+| **12106–12150** | UDP | Legacy FFmpeg listeners | Retired; do not expose |
 
 ---
 
 ## Installation
 
-Follow **[INSTALL.md](INSTALL.md)** for full Ubuntu 22.04/24.04 setup, MediaMTX configuration, firewall rules, and optional SLS installation.
+Follow **[INSTALL.md](INSTALL.md)** for full Ubuntu 22.04/24.04 setup, MediaMTX configuration, firewall rules, and client credential provisioning.
 
 ```bash
 git clone https://github.com/justrangga/makasna-srt-dashboard.git /srv/makasna-dashboard
@@ -82,14 +97,17 @@ sudoedit /etc/makasna-dashboard.env
 sudo systemctl restart makasna-dashboard
 ```
 
-Complete the one-time `/setup` wizard in the browser before exposing the dashboard, and keep MediaMTX API (`9997`) bound to `127.0.0.1`.
+Complete the one-time `/setup` wizard in the browser before exposing the dashboard, keep MediaMTX API (`9997`) bound to `127.0.0.1`, and configure HTTPS before using the dashboard or issuing streaming credentials over an untrusted network. The installer keeps `/srv/makasna-dashboard` root-owned and creates service-writable state/log directories at `/var/lib/makasna` and `/var/log/makasna`. For private/LAN encoder or destination addresses, explicitly configure `MAKASNA_ALLOWED_NETWORK_CIDRS` with the smallest required CIDRs; do not allow broad ranges such as `0.0.0.0/0` or `::/0`. MediaMTX external auth must point to `http://127.0.0.1:8080/api/mediamtx/auth?key=MEDIAMTX_AUTH_SECRET` (adjust the port if `PORT` changes). Set `PUBLIC_HOST` (or legacy `SERVER_PUBLIC_IP`) to the VPS public IP/DNS hostname used by clients. Create streaming identities from **Streaming Access** in the sidebar, assign each identity to a route, and grant only `Publish` or `Read` as required; do not reuse or share client credentials.
 
 Local validation:
 
 ```bash
-make check   # Python compileall + bash syntax check
-make test    # Unit & multi-worker IPC smoke tests
+make check                         # Python compileall + bash syntax check
+make test                          # Unit & multi-worker IPC smoke tests
+bash scripts/test-media-integration.sh  # Isolated MediaMTX/gateway contract tests
 ```
+
+The MediaMTX integration script uses temporary local state and does not start a production service, open ports, or contact a live server. A passing software contract test is not a hardware compatibility certification; validate the exact encoder/decoder model and firmware in a separate lab. The Blackmagic Streaming Encoder HD interoperability is not yet hardware-verified.
 
 ---
 
@@ -97,7 +115,7 @@ make test    # Unit & multi-worker IPC smoke tests
 
 | Endpoint | Method | Description |
 |:---|:---:|:---|
-| `/diag` | `GET` | Public read-only MediaMTX path & SRT connection diagnostic |
+| `/diag` | `GET` | Authenticated MediaMTX path & SRT connection diagnostic |
 | `/api/system/stats` | `GET` | Host CPU, memory, disk, network RX/TX, and uptime |
 | `/api/system/health` | `GET` | Aggregated gateway health, SRT counts, and route summary |
 | `/api/routes` | `GET`, `POST` | List routes or create a new broadcast route |
@@ -108,6 +126,13 @@ make test    # Unit & multi-worker IPC smoke tests
 | `/api/routes/<id>/clone` | `POST` | Duplicate a route (disabled by default) |
 | `/api/routes/<id>/switch-source` | `POST` | Switch active source (`primary` / `secondary`) |
 | `/api/routes/<id>/telemetry` | `GET` | Per-route bitrate, RTT, loss, and destination status |
+| `/api/routes/<id>/share-links` | `GET`, `POST` | List or create per-route Private Monitor Links (admin only) |
+| `/api/clients` | `GET`, `POST` | List or create per-client streaming identities (admin only) |
+| `/api/clients/<client_id>` | `PUT`, `DELETE` | Update route grants or revoke a streaming client (admin only) |
+| `/api/mediamtx/auth` | `POST` | Loopback-only MediaMTX external authorization callback |
+| `/api/share-links/<link_id>` | `DELETE` | Revoke a Private Monitor Link (admin only) |
+| `/share/<token>` | `GET` | Public monitor page for one authorized route |
+| `/share/<token>/validate` | `GET` | Revalidate expiry/revocation for active public monitor sessions |
 | `/api/probe` | `POST` | Run `ffprobe` on a candidate input stream |
 | `/api/srt/inbound` | `GET` | Active MediaMTX SRT connections and SLS hub listeners |
 | `/api/sls/stat` | `POST` | Webhook receiver for SLS daemon client statistics |
@@ -140,3 +165,143 @@ make test    # Unit & multi-worker IPC smoke tests
 
 **MAKASNA GATEWAY** — Proprietary Commercial License (Perpetual, Single Device, On-Site Installation).  
 Copyright © 2026 Makasna. All Rights Reserved. Official Contact: `admin@makasna.com`. See [LICENSE](LICENSE) for full terms.
+
+
+## Resource Guardrails
+
+Makasna applies server-side limits before saving route configurations: 64 routes, 8 destinations per route, 25,000 kbps video bitrate, 512 kbps audio bitrate, and 100,000 kbps buffer size by default. Values can be tuned with the `MAKASNA_MAX_*` environment variables. The route supervisor limits active FFmpeg processes to 32 and concurrent routes requiring transcoding to 8 by default. Each transcoding output is limited to two video encoder threads by default (`MAKASNA_FFMPEG_THREADS_PER_TRANSCODE`). These are application guardrails, not a substitute for sizing the host from measured traffic and CPU/RAM capacity.
+
+MediaMTX authentication failures are throttled per client identity, remote IP, action, and protocol (30 failed attempts per 60-second window, then a 5-minute block). This limits repeated failed authentication attempts; it does not claim to cap the number of already-authenticated concurrent sessions. FFmpeg logs rotate at 5 MiB with three backups, and command arguments are no longer written to logs because they may contain stream credentials.
+
+The dashboard systemd unit applies `TasksMax=512` and `LimitNOFILE=16384` plus systemd accounting and hardening. CPU and memory quotas are intentionally not hard-coded because they must be chosen from the actual VPS capacity.
+
+
+### Public streaming endpoint address
+
+Set `PUBLIC_HOST` in `/etc/makasna-dashboard.env` to the VPS public IP address or DNS hostname reachable by OBS, vMix, VLC, and other clients. The legacy `SERVER_PUBLIC_IP` variable remains supported for existing installations, but `PUBLIC_HOST` takes precedence. The dashboard no longer queries an external IP-discovery service or falls back to documentation/test IP addresses. If no valid public host is configured, connection URL generation displays a warning rather than presenting an incorrect endpoint. Restart `makasna-dashboard` after changing the environment file.
+
+### Streaming Access Manager
+
+Use **Streaming Access** in the dashboard sidebar to create a dedicated client credential, assign it to one route, select `Publish` and/or `Read`, optionally set an expiry, and revoke it when no longer needed. Passwords are shown only once and stored as password hashes. The MediaMTX external authorization callback enforces route/action grants.
+
+
+## Central Media Access Authorization
+
+Makasna is the source of truth for MediaMTX client identities and per-route grants. Each client can be granted `publish` and/or `read` on specific Makasna routes and can be restricted to an explicit protocol allowlist (`srt`, `rtmp`, `rtmps`, `rtsp`, `rtsps`, `hls`, `webrtc`). Legacy client records without a protocol list retain the supported-protocol default for backward compatibility.
+
+MediaMTX must use `authMethod: http` and call the loopback-only `/api/mediamtx/auth` callback with a strong shared `MEDIAMTX_AUTH_SECRET`. Keep the callback secret out of public URLs and reverse-proxy routes. The optional `MAKASNA_MEDIA_AUTH_ALLOWED_PROTOCOLS` environment variable can narrow the protocols accepted by the callback; it cannot expand beyond the application-supported protocol set.
+
+This batch provides the central authorization policy only. It does not implement a no-Stream-ID SRT gateway, allocate dedicated public ports, or make unauthenticated hardware safe by itself. Those are separate follow-up work items and must enforce device-to-route/action binding before forwarding media.
+
+
+## Hardware SRT Compatibility Gateway
+
+Batch 9 adds an optional FFmpeg-based dedicated SRT endpoint service for hardware that cannot send MediaMTX Stream IDs. Endpoints are fixed to one route and one direction and use a unique SRT encryption passphrase. The service is installed separately and is intentionally not enabled or exposed by the installer; review UDP firewall policy and test the exact encoder/decoder firmware before enabling it. Publish currently requires a route with a MediaMTX-backed SRT listener primary source.
+
+
+### Dedicated Ports Manager (no Stream ID devices)
+
+The dashboard includes a Ports page beside Routes. It groups dedicated SRT compatibility gateway allocations into separate Publish (encoder-to-server) and Read (server-to-decoder) UDP pools. The configured `MAKASNA_SRT_GATEWAY_PORT_MIN..MAX` range is split into two non-overlapping halves; endpoint creation selects a free port from the matching direction. This is logical allocation only: the dashboard does not change firewall rules. Open only exact assigned UDP ports after review.
+
+### 5. Read-only vMix Workstation Integration (Batch 14)
+* **Local API polling:** `vmix_agent.py` reads the vMix HTTP API on `127.0.0.1` only. It inventories the reported vMix version, inputs, outputs, and active input; it does not issue commands to vMix or alter video.
+* **Two workstation identities:** Run one agent with `MAKASNA_VMIX_AGENT_ID=medan` and one with `MAKASNA_VMIX_AGENT_ID=jakarta`. The agent posts a secret-free allowlisted inventory to `/api/vmix/telemetry` using a shared bearer token of at least 32 characters. Remote transport requires HTTPS.
+* **Dashboard:** The Timecode page shows `ONLINE`, `STALE`, or `NOT_SEEN` for each workstation. Telemetry older than 15 seconds is marked stale. The SQLite telemetry registry is stored under `MAKASNA_VMIX_TELEMETRY_DB` with restrictive file permissions.
+* **Critical capability boundary:** The standard vMix status XML is not treated as a source of per-frame capture timestamps, frame sequence numbers, or verified frame rate. The agent explicitly reports these as unavailable. Therefore Batch 14 is workstation/API visibility only; it does not synchronize cameras, inject `CAM5_TIMECODE`, measure glass-to-glass latency, or certify vMix 30 / DeckLink Duo 2 hardware compatibility.
+* **Local agent setup:** Install the project Python requirements on each workstation, set the agent environment variables, then run `python vmix_agent.py`. Use `--once` for a single test. Do not expose the vMix API port to the Internet.
+
+
+## Batch 15 — MPEG-TS Timestamp Diagnostics
+
+Makasna includes a read-only local diagnostic for recorded MPEG-TS samples. It extracts available PTS, DTS, PCR, continuity counters, and relative media-clock start offsets. It does **not** establish camera exposure-time alignment, common clock origin, or live SRT playout synchronization.
+
+Example (on a workstation with four recorded samples):
+
+```bash
+python srt_timestamp_probe.py cam1.ts cam2.ts cam3.ts cam4.ts --output timestamp-report.json
+```
+
+Paste the generated JSON report into the dashboard's Universal Master Timecode → MPEG-TS Timestamp Analysis panel. Samples are local files only; the probe does not connect to SRT URLs or open network ports.
+
+## Gateway-Centric Remote Production Monitor (Batch 16)
+
+The Remote Production page reads the MediaMTX Control API from the Makasna server only. It uses the existing `MEDIAMTX_API` setting (default `http://127.0.0.1:9997`) and rejects non-loopback hosts. The API is read-only: it lists paths and reports readiness, source type, tracks, reader count, and byte counters. It does not connect to a second SRT reader, inspect or modify media packets, start FFmpeg, open ports, or change MediaMTX configuration.
+
+Optionally set `MAKASNA_MONITOR_PATHS=cam1,cam2,cam3,cam4` to identify the expected path names for the all-expected-paths-online indicator. If omitted, the dashboard displays discovered MediaMTX paths.
+
+**Timestamp/synchronization boundary:** the MediaMTX path-list API does not expose per-frame PTS/DTS/PCR or camera capture timestamps. The dashboard therefore reports timestamp capability as `NOT_EXPOSED_BY_MEDIAMTX_PATH_API` and synchronization as `SYNC_UNKNOWN`, even if all four paths are ready. Ready state, `readyTime`, byte counters, and dashboard polling time must not be interpreted as frame alignment. No arrival-alignment claim is made by this batch.
+
+The `/api/gateway/monitor` endpoint is operator-session authenticated. Keep the MediaMTX Control API bound to loopback as in `config/mediamtx.yml.example`.
+
+
+## Gateway Playout Buffer Policy (Batch 17)
+
+The dashboard exposes a bounded playout policy with a default target of 500 ms
+and a maximum of 2,000 ms. The policy validates configuration and computes
+monotonic playout deadlines for diagnostic/simulation use.
+
+**Important implementation boundary:** this batch does not intercept MediaMTX
+packets, queue live SRT media, delay a reader, or modify the active MediaMTX
+routing graph. `media_buffer_active` remains `false`. The synchronization
+policy reports `ARRIVAL_ALIGNED` when only stream readiness/arrival information
+exists; it reports `FRAME_ALIGNED` only when caller-supplied comparable
+timestamps are present and within the configured frame tolerance. Those
+timestamps must be independently proven to represent a common capture-time
+reference before production use.
+
+Configuration is stored atomically with mode 0600 at
+`MAKASNA_PLAYOUT_CONFIG` (default `/var/lib/makasna/playout_buffer.json`).
+The authenticated dashboard API is `GET/POST /api/gateway/playout`; the
+policy evaluation endpoint is `POST /api/gateway/sync-policy`. No firewall,
+service, MediaMTX, or client configuration is changed by this batch.
+
+
+## Gateway Media Relay Prototype (Batch 18)
+
+Batch 18 adds an isolated FFmpeg SRT MPEG-TS passthrough command builder, a bounded
+buffer planning helper, and an in-memory process supervisor. Video/audio are copied
+(`-c copy`) and transport timestamps are passed through when present; this does not
+create capture timestamps or prove camera synchronization.
+
+Live relay is **disabled by default**. The supervisor requires
+`MAKASNA_ENABLE_MEDIA_RELAY=true` and an explicit caller invocation. The dashboard
+endpoint `GET /api/gateway/relay` is read-only and does not start or stop processes.
+No relay is connected to the existing MediaMTX routes in this batch. Do not enable
+this prototype on production paths before isolated end-to-end testing, resource
+measurement, and a separately approved deployment.
+
+## Multi-Camera Timeline & Synchronization Engine (Batch 19)
+
+Batch 19 adds gateway-side diagnostic processing for independent CAM1-CAM4
+observation timelines. `POST /api/gateway/camera-sync` accepts operator-supplied
+sample observations and optional per-camera calibration points. The default
+frame-rate model is 50 fps (20 ms/frame), with a configurable tolerance.
+
+The engine reports `ARRIVAL_ALIGNED` when only gateway receive-arrival samples
+are supplied. It can report `FRAME_ALIGNED` only when every active camera has
+capture-kind timestamps from the same declared clock domain and their measured
+spread is within tolerance. PTS/DTS/PCR values, matching numeric values, stream
+readiness, and API polling times are not sufficient proof of sensor capture
+alignment. Calibration reports offset, drift and residual jitter as estimates;
+no correction is applied.
+
+This is a sample-analysis prototype, not a live SRT packet parser, clock servo,
+frame scheduler, packet queue, or active playout buffer. It does not change
+MediaMTX routes, start processes, or require client-side software. Real capture
+clock provenance and four-camera end-to-end validation remain prerequisites
+before any production synchronization claim.
+
+## Adaptive Per-Camera Buffer Controller (Batch 20)
+
+Batch 20 adds an isolated diagnostic pipeline that estimates arrival jitter for
+CAM1-CAM4 and recommends a separate buffer target for each camera. The default
+starting target is 500 ms and the configured hard ceiling is 2,000 ms. A
+recommendation changes by at most 100 ms per evaluation to reduce abrupt
+oscillation. The controller accepts operator-supplied `arrival_ms` observations
+through authenticated `POST /api/gateway/adaptive-buffer`.
+
+This is not an active media buffer or a closed-loop controller. It does not
+intercept SRT packets, delay or drop frames, alter timestamps, re-encode video,
+or modify MediaMTX routes. Arrival jitter is measured at the gateway and does
+not prove camera capture-time synchronization. Live stream integration and
+hardware validation require separate work and approval.

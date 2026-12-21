@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
+<meta name="csrf-token" content="{{ csrf_token }}">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>MAKASNA Gateway · Broadcast Video Transport</title>
@@ -1370,7 +1371,7 @@ input:focus,select:focus,textarea:focus{border-color:#aaa!important;box-shadow:0
 .mk-user-avatar svg{width:22px;height:22px}.mk-user-chevron{width:17px;height:17px;fill:none;stroke:#eee;stroke-width:1.8}
 .mk-user-dropdown{display:none;position:absolute;right:0;top:44px;width:170px;background:#141616;border:1px solid #444;border-radius:8px;padding:5px;z-index:100}
 .mk-user-menu:hover .mk-user-dropdown,.mk-user-menu:focus-within .mk-user-dropdown{display:grid}
-.mk-user-dropdown a{padding:9px 10px;border-radius:5px;font-size:12px}.mk-user-dropdown a:hover{background:#292c2c}
+.mk-user-dropdown a,.mk-user-dropdown button{padding:9px 10px;border-radius:5px;font-size:12px}.mk-user-dropdown a:hover,.mk-user-dropdown button:hover{background:#292c2c}
 .app-shell{min-height:calc(100vh - 84px);background:#080909}
 .sidebar.mk-sidebar{width:260px;min-width:260px;padding:0 10px 24px;background:#090a0a;border-right:1px solid #303333;gap:0;position:relative;min-height:calc(100vh - 84px)}
 .mk-sidebar-brand{height:84px;display:flex;align-items:center;gap:9px;padding:0 18px;border-bottom:1px solid #222525;color:#f4f4f4;font:700 21px/1 Inter,sans-serif;letter-spacing:-.04em}
@@ -1464,7 +1465,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
       <span class="mk-user-avatar"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
       <span id="topbar-username">{{ user or 'admin' }}</span>
       <svg class="mk-user-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-      <div class="mk-user-dropdown"><a href="/download/sop">Engineering SOP</a><a href="/logout">Sign Out</a></div>
+      <div class="mk-user-dropdown"><a href="/download/sop">Engineering SOP</a><form action="/logout" method="post" style="margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><button type="submit" style="width:100%; text-align:left; border:0; background:transparent; color:inherit; font:inherit; cursor:pointer;">Sign Out</button></form></div>
     </div>
   </div>
 </header>
@@ -1488,7 +1489,9 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
     <nav class="mk-sidebar-nav">
       <button type="button" class="nav-item active" id="side-overview" onclick="switchTab('overview')"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg><span>Overview</span></button>
       <button type="button" class="nav-item" id="side-routes" onclick="switchTab('routes')"><svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="19" r="3"/><path d="m10.5 7.5-4 8.5m7-8.5 4 8.5M8 19h8"/></svg><span>Routes</span></button>
+      <button type="button" class="nav-item" id="side-ports" onclick="switchTab('ports')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M7 7h.01M11 7h.01M7 17h.01M11 17h.01M16 7h2M16 17h2"/></svg><span>Ports</span></button>
       <button type="button" class="nav-item" id="side-events" onclick="switchTab('events')"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z"/><path d="M14 2v6h6M8 13h8M8 17h8"/></svg><span>Event Log</span></button>
+      <button type="button" class="nav-item" id="side-access" onclick="switchTab('access')"><svg viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><span>Streaming Access</span></button>
     </nav>
     <div class="mk-sidebar-section mk-sidebar-system-label">SYSTEM</div>
     <nav class="mk-sidebar-nav"><button type="button" class="nav-item" id="side-settings" onclick="openSrtPortModal()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.6a8 8 0 0 1-1.5.9l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.5-.9l-1.7.6-1.4-2.4 1.4-1.1a8 8 0 0 1 0-1.8l-1.4-1.1 1.4-2.4 1.7.6a8 8 0 0 1 1.5-.9l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.5.9l1.7-.6 1.4 2.4-1.4 1.1a8 8 0 0 1 0 1.7z"/></svg><span>Settings</span></button></nav>
@@ -1530,6 +1533,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
             <div class="mk-ring-wrap"><div class="mk-ring mk-ring-value"><div><label>RX</label><strong id="ov-rx">—</strong><small>Mbps</small></div></div></div>
             <div class="mk-ring-wrap"><div class="mk-ring mk-ring-value"><div><label>TX</label><strong id="ov-tx">—</strong><small>Mbps</small></div></div></div>
           </div>
+          <div style="margin-top:10px;font-size:11px;color:var(--text-dim);">FFmpeg processes: <b id="ov-ffmpeg-count">—</b> · Transcode routes: <b id="ov-transcode-count">—</b></div>
         </section>
         <section class="mk-panel mk-network">
           <header class="mk-panel-head"><h2>Network Traffic</h2><div class="mk-legend"><span><i></i> RX (Ingest)</span><span><i></i> TX (Egress)</span></div></header>
@@ -1563,6 +1567,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         <div class="page-title">
           <h1>Routes Workspace</h1>
           <p>The route is the unit of operation. Configure sources, destination fan-out, and failover.</p>
+          {% if not public_host_configured %}<p style="color:#fbbf24;font-size:12px;margin-top:8px;">Public streaming host is not configured. Set PUBLIC_HOST (or SERVER_PUBLIC_IP) in the environment before copying connection URLs.</p>{% endif %}
         </div>
         <button class="btn-icon" type="button" onclick="openConnectionUrlsModal()">
           <span>SRT Connection Endpoints &amp; URLs</span>
@@ -1629,7 +1634,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
           <div id="readers-empty-notice" style="background:var(--panel-elevated); border:1px dashed var(--border); border-radius:8px; padding:12px 14px; font-size:12px; color:var(--muted); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <div>
               <span>No downstream client listeners are currently pulling stream feeds from this gateway.</span>
-              <a href="javascript:void(0)" onclick="openConnectionUrlsModal(null, 'receiver')" style="color:var(--cyan); text-decoration:underline; font-weight:600; margin-left:6px;">Listener Pull URL: srt://{{ server_public_ip or '103.89.5.211' }}:8890?streamid=read:STREAM_NAME</a>
+              <a href="javascript:void(0)" onclick="openConnectionUrlsModal(null, 'receiver')" style="color:var(--cyan); text-decoration:underline; font-weight:600; margin-left:6px;">Authenticated Pull Template: srt://{{ server_public_ip or 'SERVER_IP' }}:8890?streamid=read:ROUTE_PATH:USERNAME:PASSWORD</a>
             </div>
             <span style="font-size:11px; color:var(--text-dim);">Auto-refreshes every 2s · <span id="srt-last-updated">--:--:--</span></span>
           </div>
@@ -1702,6 +1707,117 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
       </div>
     </div>
 
+
+    <!-- VIEW: Dedicated Ports Manager -->
+    <div id="view-ports" style="display:none;">
+      <div class="page-header"><div class="page-title"><h1>Dedicated Ports Manager</h1><p>Manage UDP ports for devices that cannot use SRT Stream ID. Publish and Read use separate port pools.</p></div><button class="btn-icon" type="button" onclick="loadPortManager();loadRemoteProdPorts();">Refresh Ports</button></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-bottom:16px;">
+        <section style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;"><b style="color:#34d399;">PUBLISH — Encoder to Server</b><div id="ports-publish-range" style="font:700 22px 'JetBrains Mono';margin:12px 0;color:var(--text-bright);">Loading…</div><div id="ports-publish-available" style="font-size:12px;color:var(--muted);">—</div><div id="ports-publish-usage" style="font-size:12px;color:var(--muted);"></div></section>
+        <section style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;"><b style="color:#60a5fa;">READ — Server to Decoder</b><div id="ports-read-range" style="font:700 22px 'JetBrains Mono';margin:12px 0;color:var(--text-bright);">Loading…</div><div id="ports-read-available" style="font-size:12px;color:var(--muted);">—</div><div id="ports-read-usage" style="font-size:12px;color:var(--muted);"></div></section>
+      </div>
+      <section style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;"><b style="color:var(--text-bright);font-size:14px;">Create No-Stream-ID Port</b><p style="font-size:12px;color:var(--muted);margin:6px 0 14px;">Choose direction and optional specific UDP port to reserve. Toggle ON/OFF anytime so only authorized sessions can connect.</p><div class="form-group"><label>Device Name</label><input id="ports-device-name" class="form-control" maxlength="80" placeholder="Encoder / Decoder name"></div><div class="form-group"><label>Route</label><select id="ports-route" class="form-control"><option value="">Select route</option></select></div><div class="form-group"><label>Direction</label><select id="ports-direction" class="form-control"><option value="publish">Publish — Encoder sends to server</option><option value="read">Read — Decoder receives from server</option></select></div><div class="form-group"><label>Specific UDP Port (optional)</label><input id="ports-device-port" class="form-control" type="number" min="10001" max="11999" placeholder="Auto-assign if empty"></div><button type="button" class="btn-primary" onclick="createPortManagerEndpoint()">Allocate Port</button><div id="ports-created" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;"></div></section>
+      <section style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;"><b style="color:var(--text-bright);font-size:14px;">Assigned Ports</b><div id="ports-endpoint-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">Loading…</div></section>
+      <section style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px;margin-top:16px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;">
+          <div><b>Remote Production Ports (100 IN / 100 OUT)</b><p style="color:var(--muted);font-size:12px;margin-top:4px;">Dedicated pool separate from Standard Ports (10001–11999). Uses Server IP + UDP Port + Passphrase (multitrack audio supported), with individual ON/OFF controls.</p></div>
+          <button class="btn-icon" type="button" onclick="loadRemoteProdPorts()">Refresh Ports</button>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:12px 0;">
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;"><b style="color:#34d399;">INPUT (100 Ports)</b><div id="rp-in-range" style="font:700 18px 'JetBrains Mono';margin:6px 0;color:var(--text-bright);">12001 – 12100 / UDP</div><div id="rp-in-usage" style="font-size:12px;color:var(--muted);">Loading…</div></div>
+          <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:12px;"><b style="color:#38bdf8;">OUTPUT (100 Ports)</b><div id="rp-out-range" style="font:700 18px 'JetBrains Mono';margin:6px 0;color:var(--text-bright);">12101 – 12200 / UDP</div><div id="rp-out-usage" style="font-size:12px;color:var(--muted);">Loading…</div></div>
+        </div>
+        <div style="background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:14px;margin-bottom:12px;">
+          <b style="color:#fff;font-size:13px;">Quick Setup: Multi-Camera Production (Auto-Provision N IN &amp; N OUT Ports)</b>
+          <p style="color:var(--muted);font-size:11.5px;margin:4px 0 10px;">Example: enter <b>3</b> cameras to automatically allocate <b>3 IN Ports</b> (12001–12003) + <b>3 OUT Ports</b> (12101–12103) paired 1-to-1.</p>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;align-items:end;">
+            <div class="form-group" style="margin:0;"><label>Production Name</label><input id="rp-batch-name" class="form-control" maxlength="60" placeholder="e.g. Live Studio A"></div>
+            <div class="form-group" style="margin:0;"><label>Camera Count (1–100)</label><input id="rp-batch-count" class="form-control" type="number" min="1" max="100" value="4"></div>
+            <div class="form-group" style="margin:0;"><label>Initial State</label><select id="rp-batch-enabled" class="form-control"><option value="true">ON (Ready to Receive/Send)</option><option value="false">OFF (Reserve Only)</option></select></div>
+            <div class="form-group" style="margin:0;"><label>Audio Mode</label><select id="rp-batch-audio-mode" class="form-control"><option value="multitrack">Multitrack (All Audio Tracks)</option><option value="single_stereo">Single Stereo (Track 1 / PGM Only)</option></select></div>
+            <button type="button" class="btn-primary" onclick="createRemoteProdBatch()">Create Production (Auto IN &amp; OUT)</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center;">
+            <span style="font-size:11px;color:var(--muted);">Quick select:</span>
+            <button type="button" class="btn-mini" onclick="document.getElementById('rp-batch-count').value=2">2 Cam</button>
+            <button type="button" class="btn-mini" onclick="document.getElementById('rp-batch-count').value=3">3 Cam</button>
+            <button type="button" class="btn-mini" onclick="document.getElementById('rp-batch-count').value=4">4 Cam</button>
+            <button type="button" class="btn-mini" onclick="document.getElementById('rp-batch-count').value=8">8 Cam</button>
+            <button type="button" class="btn-mini" onclick="document.getElementById('rp-batch-count').value=16">16 Cam</button>
+            <button type="button" class="btn-mini" onclick="document.getElementById('rp-batch-count').value=99">99 Cam</button>
+          </div>
+        </div>
+        <details style="margin-bottom:12px;">
+          <summary style="cursor:pointer;font-size:12px;color:var(--muted);">+ Add Single Port Manually (Optional)</summary>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end;margin-top:10px;">
+            <div class="form-group" style="margin:0;"><label>Device / Camera Name</label><input id="rp-name" class="form-control" maxlength="80" placeholder="e.g. Remote CAM 01"></div>
+            <div class="form-group" style="margin:0;"><label>Direction</label><select id="rp-direction" class="form-control" onchange="refreshRemoteProdTargets()"><option value="in">IN — Encoder to Gateway (12001–12100)</option><option value="out">OUT — Gateway to Decoder (12101–12200)</option></select></div>
+            <div class="form-group" style="margin:0;"><label>Specific Port (optional)</label><input id="rp-port" class="form-control" type="number" min="12001" max="12200" placeholder="Auto"></div>
+            <div class="form-group" style="margin:0;"><label>Source / Target</label><select id="rp-target" class="form-control"><option value="">Standalone Ingest</option></select></div>
+            <div class="form-group" style="margin:0;"><label>Audio Mode</label><select id="rp-audio-mode" class="form-control"><option value="multitrack">Multitrack (All Audio Tracks)</option><option value="single_stereo">Single Stereo (Track 1 / PGM Only)</option></select></div>
+            <button type="button" class="btn-primary" onclick="createRemoteProdPort()">Reserve &amp; Open Port</button>
+          </div>
+        </details>
+        <div id="rp-created" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:8px;font-size:12px;background:var(--bg);"></div>
+        <div id="rp-port-list" style="display:flex;flex-direction:column;gap:8px;margin-top:14px;font-size:12px;color:var(--muted);">Loading remote production ports…</div>
+      </section>
+    </div>
+
+    <!-- VIEW: Streaming Access Manager -->
+    <div id="view-access" style="display:none;">
+      <div class="page-header">
+        <div class="page-title">
+          <h1>Streaming Access Manager</h1>
+          <p>Create dedicated credentials, assign them to specific routes, and grant Publish or Read access.</p>
+          {% if not public_host_configured %}<p style="color:#fbbf24;font-size:12px;margin-top:8px;">Public streaming host is not configured. Set PUBLIC_HOST or SERVER_PUBLIC_IP before generating usable connection URLs.</p>{% endif %}
+        </div>
+        <button class="btn-icon" type="button" onclick="loadStreamingClients();loadClientRouteOptions();loadSrtGatewayEndpoints();">Refresh Access</button>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:16px;">
+        <b style="color:#fff;font-size:14px;">Create Client Credential</b>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0 14px;">Each credential is unique and scoped to the selected route. The generated password is shown once and stored only as a hash.</p>
+        <div class="form-group"><label>Client Name</label><input type="text" id="new-client-name" class="form-control" maxlength="80" placeholder="e.g. OBS Studio Main"></div>
+        <div class="form-group"><label>Assigned Route</label><select id="new-client-route" class="form-control"><option value="">Select route</option></select></div>
+        <div class="form-group"><label>Credential Expiry (optional)</label><input type="datetime-local" id="new-client-expiry" class="form-control"></div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap;margin:8px 0 14px;font-size:13px;color:var(--text)">
+          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="new-client-publish" checked> Publish (send stream)</label>
+          <label style="display:flex;align-items:center;gap:7px"><input type="checkbox" id="new-client-read"> Read (receive stream)</label>
+        </div>
+        <button type="button" class="btn-primary" style="width:100%;justify-content:center" onclick="createStreamingClient()">Generate Credential</button>
+        <div id="client-new-credential" style="display:none;margin-top:14px;padding:12px;border:1px solid var(--border);border-radius:8px;overflow-wrap:anywhere">
+          <b style="font-size:13px;color:#fff">Save these credentials now</b>
+          <p style="font-size:11px;color:var(--muted);margin:4px 0 10px">The password cannot be retrieved after closing this panel. Store it securely.</p>
+          <div class="form-group"><label>Username</label><input id="client-created-username" class="form-control" readonly></div>
+          <div class="form-group"><label>Password</label><input id="client-created-password" class="form-control" readonly></div>
+          <div id="client-created-streamids" style="margin-top:10px;font-size:11px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere"></div>
+          <button type="button" class="btn-primary" style="width:100%;justify-content:center" onclick="copyNewClientCredential()">Copy Credentials &amp; Stream IDs</button>
+        </div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px;">
+        <b style="color:#fff;font-size:14px;">Hardware SRT Compatibility Endpoints</b>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0 12px;">For devices without Stream ID support. Each endpoint is fixed to one route and direction. SRT passphrase is shown only once.</p>
+        <div class="form-group"><label>Device Name</label><input id="gw-device-name" class="form-control" maxlength="80" placeholder="Blackmagic Encoder 01"></div>
+        <div class="form-group"><label>Route</label><select id="gw-route" class="form-control"><option value="">Select route</option></select></div>
+        <div class="form-group"><label>Direction</label><select id="gw-direction" class="form-control"><option value="publish">Publish (Encoder)</option><option value="read">Read (Decoder)</option></select></div>
+        <div class="form-group"><label>Specific UDP Port (optional)</label><input id="gw-device-port" class="form-control" type="number" min="10001" max="11050" placeholder="Auto-assign if empty"></div>
+        <button type="button" class="btn-primary" onclick="createSrtGatewayEndpoint()">Create Dedicated Endpoint</button>
+        <div id="gw-created" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--border);border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere"></div>
+        <div id="gw-endpoint-list" style="display:flex;flex-direction:column;gap:8px;margin-top:12px;">Loading endpoints…</div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <b style="color:#fff;font-size:14px;">Universal Device Manager</b>
+          <button type="button" class="btn-icon" onclick="loadUniversalDevices()">Refresh Devices</button>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0 12px;">Unified, secret-free inventory of native credentials and dedicated SRT gateway endpoints. Runtime status requires the gateway supervisor service.</p>
+        <div id="universal-device-list" style="display:flex;flex-direction:column;gap:8px;"><span style="font-size:12px;color:var(--muted)">Loading devices…</span></div>
+      </div>
+      <div style="background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-top:16px;">
+        <b style="color:#fff;font-size:14px;">Registered Streaming Clients</b>
+        <p style="font-size:12px;color:var(--muted);margin:6px 0 12px;">Revoke a credential to immediately deny future authorization and disconnect supported active sessions.</p>
+        <div id="client-list" style="display:flex;flex-direction:column;gap:8px;"><span style="font-size:12px;color:var(--muted)">Loading clients…</span></div>
+      </div>
+    </div>
+
     <!-- VIEW 2: Events -->
     <div id="view-events" style="display:none;">
       <div class="page-header">
@@ -1737,6 +1853,11 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
   </div><div class="bottom-nav-item" id="bnav-routes" onclick="switchTab('routes')">
     <svg class="bottom-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="3"/><circle cx="18" cy="5" r="3"/><path d="M12 19h4.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H12"/></svg>
     <span>Routes</span>
+  </div>
+  <div class="bottom-nav-item" id="bnav-ports" onclick="switchTab('ports')"><svg class="bottom-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="6" rx="1"/><rect x="3" y="14" width="18" height="6" rx="1"/></svg><span>Ports</span></div>
+  <div class="bottom-nav-item" id="bnav-access" onclick="switchTab('access')">
+    <svg class="bottom-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="11" rx="2"/><path d="M7 10V7a5 5 0 0 1 10 0v3"/></svg>
+    <span>Access</span>
   </div>
   <div class="bottom-nav-item" id="bnav-events" onclick="switchTab('events')">
     <svg class="bottom-nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
@@ -1900,58 +2021,170 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
           
           <!-- Dropdown Protocol / Mode (Full Width on top) -->
           <div class="form-group" style="margin-bottom:12px;">
-            <label>Protocol / Mode</label>
+            <label>Ingest Method</label>
             <select id="rf-p-type" class="form-control" onchange="handleSourceTypeChange(this.value)">
-              <option value="srt_caller">1. SRT Caller</option>
-              <option value="direct_url">2. Direct Stream</option>
-              <option value="rtmp_server">3. Server RTMP</option>
+              <option value="srt_listener">A. Push to Server with Stream ID (SRT Listener)</option>
+              <option value="srt_passphrase">B. Push to Server with Passphrase (Dedicated SRT — Multitrack)</option>
+              <option value="external_input">C. Pull from External Server (SRT / RTMP / HLS)</option>
+              <option value="direct_url">D. Pull from YouTube / Streaming Media / Local Playback</option>
             </select>
           </div>
 
-          <!-- Mode 1: SRT Caller Container -->
-          <div id="rf-p-mode-srt" style="display:flex; flex-direction:column; gap:12px;">
-            <!-- Baris 1: Kotak IP lalu kotak Port -->
-            <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
-              <div class="form-group" style="margin:0;">
-                <label>Server Address (IP / Domain)</label>
-                <input type="text" id="rf-p-addr" class="form-control" placeholder="e.g. 103.120.45.10">
-              </div>
-              <div class="form-group" style="margin:0;">
-                <label>Port</label>
-                <input type="number" id="rf-p-port" class="form-control" value="9000">
-              </div>
+          <!-- Option A: Push to our server with Stream ID -->
+          <div id="rf-p-mode-listener" style="display:flex; flex-direction:column; gap:12px;">
+            <div style="padding:10px 12px; border:1px solid rgba(16,185,129,.3); border-radius:6px; background:rgba(16,185,129,.05); font-size:12px; line-height:1.5;">
+              <b style="color:#34d399;">Push to Server Using Stream ID</b><br>
+              Enter a Stream ID manually or generate one automatically. Clicking <b>Generate</b> also creates a secure <b>Passphrase</b> automatically.
             </div>
-
-            <!-- Baris 2: Kotak Stream ID lalu kotak Pass -->
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
               <div class="form-group" style="margin:0;">
-                <label>Stream ID / Stream Name</label>
-                <input type="text" id="rf-p-streamid" class="form-control" value="venue_feed" placeholder="e.g. AMI2026 or venue_feed">
-                <span style="font-size:11px; color:var(--text-dim); margin-top:3px;">When pulling from local MediaMTX (127.0.0.1:8890), the system automatically prefixes <code>read:</code>.</span>
+                <label>Stream ID (Manual or Auto)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" id="rf-p-lis-streamid" class="form-control" placeholder="e.g. cam1_live" style="font-family:'JetBrains Mono';" oninput="syncSourceFields('p', 'listener')">
+                  <button type="button" class="btn-icon" style="color:var(--cyan); border-color:rgba(0,229,255,0.3); white-space:nowrap;" onclick="generateStreamCredentials('p')">Generate</button>
+                </div>
               </div>
               <div class="form-group" style="margin:0;">
-                <label>Passphrase (AES)</label>
-                <input type="password" id="rf-p-passphrase" class="form-control" placeholder="Leave empty for cleartext">
+                <label>Passphrase (Auto-Generated)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" id="rf-p-lis-passphrase" class="form-control" placeholder="Auto-generated passphrase" style="font-family:'JetBrains Mono';" oninput="syncSourceFields('p', 'listener')">
+                  <button type="button" class="btn-icon" style="white-space:nowrap;" onclick="generatePassphraseOnly('p')">New</button>
+                </div>
               </div>
             </div>
-
-            <!-- Baris 3: Kotak Latensi -->
-            <div class="form-group" style="margin:0;">
-              <label>Latency Buffer (ms)</label>
-              <input type="number" id="rf-p-latency" class="form-control" value="200">
+            <div style="background:rgba(0,229,255,0.03); border:1px solid rgba(0,229,255,0.2); border-radius:6px; padding:10px 12px; font-size:11.5px; font-family:'JetBrains Mono';">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="color:var(--text-dim);">SRT Push URL:</span>
+                <button type="button" class="btn-icon" style="font-size:10.5px; padding:2px 8px;" onclick="copyToClipboard(document.getElementById('rf-p-lis-url-preview').textContent)">Copy</button>
+              </div>
+              <div id="rf-p-lis-url-preview" style="color:var(--cyan); word-break:break-all; margin-top:4px;">srt://{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}:8890?mode=caller&amp;streamid=publish:--</div>
             </div>
           </div>
 
-          <!-- Mode 2: Direct Stream Container -->
+          <!-- Option B: Push to our server with Passphrase (No Stream ID, Dedicated SRT Multitrack) -->
+          <div id="rf-p-mode-passphrase" style="display:none; flex-direction:column; gap:12px;">
+            <div style="padding:10px 12px; border:1px solid rgba(56,189,248,.3); border-radius:6px; background:rgba(56,189,248,.05); font-size:12px; line-height:1.5;">
+              <b style="color:#38bdf8;">Push to Server Using Passphrase Only (No Stream ID)</b><br>
+              Ideal for hardware encoders that do not support SRT Stream ID. Automatically reserves a dedicated UDP port with full <b>Multitrack Audio</b> passthrough.
+            </div>
+            <div style="display:grid; grid-template-columns: 1fr 2fr; gap:12px;">
+              <div class="form-group" style="margin:0;">
+                <label>UDP Port (Optional / Auto)</label>
+                <input type="number" id="rf-p-pp-port" class="form-control" placeholder="Auto (10001+)" oninput="updatePushPreview('p')">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Passphrase (AES-128, min 10 chars)</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" id="rf-p-pp-passphrase" class="form-control" placeholder="Auto-generated passphrase" style="font-family:'JetBrains Mono';" oninput="syncSourceFields('p', 'passphrase')">
+                  <button type="button" class="btn-icon" style="color:var(--cyan); border-color:rgba(0,229,255,0.3); white-space:nowrap;" onclick="generatePassphraseOnly('p')">Generate</button>
+                </div>
+              </div>
+            </div>
+            <div style="background:rgba(56,189,248,0.04); border:1px solid rgba(56,189,248,0.22); border-radius:6px; padding:10px 12px; font-size:11.5px; font-family:'JetBrains Mono';">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                <span style="color:var(--text-dim);">SRT Push URL (Passphrase Only — No Stream ID):</span>
+                <button type="button" class="btn-icon" style="font-size:10.5px; padding:2px 8px;" onclick="copyToClipboard(document.getElementById('rf-p-pp-url-preview').textContent)">Copy</button>
+              </div>
+              <div id="rf-p-pp-url-preview" style="color:#38bdf8; word-break:break-all; margin-top:4px;">Dedicated UDP port will be assigned automatically when saved</div>
+            </div>
+          </div>
+
+          <!-- Option C: Receive input from another server (SRT / RTMP / HLS) -->
+          <div id="rf-p-mode-srt" style="display:none; flex-direction:column; gap:12px;">
+            <div class="form-group" style="margin:0;">
+              <label>Upstream Protocol</label>
+              <select id="rf-p-ext-proto" class="form-control" onchange="handleExternalProtoChange('p', this.value)">
+                <option value="srt">SRT (Caller Pull from External Server)</option>
+                <option value="rtmp">RTMP / RTMPS (Pull from External Server)</option>
+                <option value="hls">HLS .m3u8 (Pull from External Server)</option>
+              </select>
+            </div>
+            <div id="rf-p-ext-srt-fields" style="display:flex; flex-direction:column; gap:12px;">
+              <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+                <div class="form-group" style="margin:0;">
+                  <label>Server Address (IP / Domain)</label>
+                  <input type="text" id="rf-p-addr" class="form-control" placeholder="e.g. 103.120.45.10">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Port</label>
+                  <input type="number" id="rf-p-port" class="form-control" value="9000">
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                <div class="form-group" style="margin:0;">
+                  <label>Stream ID / Stream Name</label>
+                  <div style="display:flex; gap:6px;">
+                    <input type="text" id="rf-p-streamid" class="form-control" value="venue_feed" placeholder="e.g. AMI2026 or venue_feed">
+                    <button type="button" class="btn-icon" style="white-space:nowrap;" onclick="generateStreamCredentials('p')">Generate</button>
+                  </div>
+                  <span style="font-size:11px; color:var(--text-dim); margin-top:3px;">When pulling from local MediaMTX (127.0.0.1:8890), the system automatically prefixes <code>read:</code>.</span>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Passphrase (AES)</label>
+                  <input type="text" id="rf-p-passphrase" class="form-control" placeholder="Leave empty for cleartext">
+                </div>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Latency Buffer (ms)</label>
+                <input type="number" id="rf-p-latency" class="form-control" value="200">
+              </div>
+            </div>
+            <div id="rf-p-ext-url-fields" style="display:none; flex-direction:column; gap:8px;">
+              <div class="form-group" style="margin:0;">
+                <label>Source Stream URL (RTMP / HLS)</label>
+                <input type="text" id="rf-p-ext-url" class="form-control" placeholder="rtmp://server/live/stream or https://server/live/index.m3u8">
+              </div>
+            </div>
+          </div>
+
+          <!-- Option D: Direct Stream (YouTube / Media Streaming / Local Playback) -->
           <div id="rf-p-mode-direct" style="display:none; flex-direction:column; gap:12px;">
             <div class="form-group" style="margin:0;">
-              <label>Direct Stream URL (YouTube Live / Web Live / HLS / RTMP)</label>
+              <label>Source Type</label>
+              <select id="rf-p-direct-kind" class="form-control" onchange="handleDirectKindChange('p', this.value)">
+                <option value="direct_url">YouTube Live / Streaming Media (HLS, RTSP, RTMP)</option>
+                <option value="local_playback">Local Playback (Local MediaMTX Path)</option>
+              </select>
+            </div>
+            <div id="rf-p-direct-url-box" class="form-group" style="margin:0;">
+              <label>Direct Stream URL (YouTube Live / Web Live / HLS / RTMP / RTSP)</label>
               <input type="text" id="rf-p-url" class="form-control" placeholder="https://www.youtube.com/watch?v=... or https://example.com/live/feed.m3u8">
               <span style="font-size:11px; color:var(--text-dim); margin-top:4px;">Supports public YouTube Live, Twitch, and web live streams without requiring login, as well as direct HLS (.m3u8), RTMP, and RTSP feeds.</span>
             </div>
+            <div id="rf-p-local-box" class="form-group" style="display:none; margin:0;">
+              <label>Local Playback Path / Stream Name</label>
+              <input type="text" id="rf-p-local-path" class="form-control" placeholder="e.g. live/studio_a or route_1234">
+              <span style="font-size:11px; color:var(--text-dim); margin-top:4px;">Pulls from local MediaMTX (<code>rtsp://127.0.0.1:8554/&lt;path&gt;</code>) preserving multitrack audio.</span>
+            </div>
           </div>
 
-          <!-- Mode 3: Server RTMP Container -->
+          <!-- Broadcast Audio & Multitrack Settings -->
+          <div style="margin-top:14px; padding:12px; border:1px solid rgba(167,139,250,0.3); border-radius:6px; background:rgba(167,139,250,0.05);">
+            <div style="font-size:11.5px; text-transform:uppercase; font-weight:700; color:#c4b5fd; letter-spacing:0.04em; margin-bottom:10px;">Broadcast Audio &amp; Multitrack Settings</div>
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+              <div class="form-group" style="margin:0;">
+                <label>Audio Transport Mode</label>
+                <select id="rf-p-audio-mode" class="form-control">
+                  <option value="multitrack">Multitrack Passthrough (Keep All Tracks: PGM, M&amp;E, Commentary, IFB)</option>
+                  <option value="stereo_pgm">Single Program Mix (Track 1 / Stereo L+R Only)</option>
+                  <option value="custom">Custom Track Routing (Configure per Destination)</option>
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label>Expected Audio Track Count</label>
+                <select id="rf-p-audio-tracks" class="form-control">
+                  <option value="auto">Auto-Detect (Follow Incoming Feed)</option>
+                  <option value="2">2 Tracks (PGM + Clean / M&amp;E)</option>
+                  <option value="4">4 Tracks (PGM, M&amp;E, Commentary 1 &amp; 2)</option>
+                  <option value="8">8 Tracks (Multi-Language Broadcast Bundle)</option>
+                  <option value="16">16 Tracks (OB Van / Discrete Multitrack)</option>
+                </select>
+              </div>
+            </div>
+            <span style="display:block; font-size:11px; color:var(--text-dim); margin-top:8px;">SRT (MPEG-TS) &amp; RTSP preserve all discrete audio tracks natively without downmixing. RTMP/FLV destinations carry a single stereo program track only.</span>
+          </div>
+
+          <!-- Legacy RTMP Server Container (kept for editing existing rtmp_server routes) -->
           <div id="rf-p-mode-rtmp" style="display:none; flex-direction:column; gap:12px;">
             <div class="form-group" style="margin:0;">
               <label>Stream Key (Unique Identifier)</label>
@@ -1964,13 +2197,13 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
               <div style="color:var(--cyan); font-weight:700; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.05em;">Client Ingest Credentials:</div>
               <div style="display:grid; grid-template-columns:110px 1fr auto; gap:8px 10px; align-items:center; font-family:'JetBrains Mono';">
                 <span style="color:var(--text-dim);">Server URL:</span>
-                <span id="rf-p-rtmp-server-val" style="color:#fff;">rtmp://{{ server_public_ip or '103.89.5.211' }}:1935/live</span>
+                <span id="rf-p-rtmp-server-val" style="color:#fff;">rtmp://{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}:1935/live</span>
                 <button type="button" class="btn-icon" style="font-size:10.5px; padding:3px 8px;" onclick="copyToClipboard(document.getElementById('rf-p-rtmp-server-val').textContent)">Copy</button>
                 <span style="color:var(--text-dim);">Stream Key:</span>
                 <span id="rf-p-rtmp-key-val" style="color:#fff; font-weight:700;">--</span>
                 <button type="button" class="btn-icon" style="font-size:10.5px; padding:3px 8px;" onclick="copyToClipboard(document.getElementById('rf-p-rtmp-key-val').textContent)">Copy</button>
                 <span style="color:var(--text-dim);">Full Push URL:</span>
-                <span id="rf-p-rtmp-full-val" style="color:var(--cyan); word-break:break-all;">rtmp://{{ server_public_ip or '103.89.5.211' }}:1935/live/--</span>
+                <span id="rf-p-rtmp-full-val" style="color:var(--cyan); word-break:break-all;">rtmp://{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}:1935/live/--</span>
                 <button type="button" class="btn-icon" style="font-size:10.5px; padding:3px 8px;" onclick="copyToClipboard(document.getElementById('rf-p-rtmp-full-val').textContent)">Copy</button>
               </div>
             </div>
@@ -1999,53 +2232,117 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
           <div id="rf-secondary-fields" style="opacity:0.4; pointer-events:none;">
             <!-- Dropdown Protocol / Mode (Full Width on top) -->
             <div class="form-group" style="margin-bottom:12px;">
-              <label>Protocol / Mode</label>
+              <label>Failover Ingest Method</label>
               <select id="rf-s-type" class="form-control" onchange="handleSecondarySourceTypeChange(this.value)">
-                <option value="srt_caller">1. SRT Caller</option>
-                <option value="direct_url">2. Direct Stream</option>
-                <option value="rtmp_server">3. Server RTMP</option>
+                <option value="srt_listener">A. Push to Server with Stream ID (SRT Listener)</option>
+                <option value="srt_passphrase">B. Push to Server with Passphrase (Dedicated SRT — Multitrack)</option>
+                <option value="external_input">C. Pull from External Server (SRT / RTMP / HLS)</option>
+                <option value="direct_url">D. Pull from YouTube / Streaming Media / Local Playback</option>
               </select>
             </div>
 
-            <!-- Mode 1: SRT Caller Container -->
-            <div id="rf-s-mode-srt" style="display:flex; flex-direction:column; gap:12px;">
-              <!-- Baris 1: Kotak IP lalu kotak Port -->
-              <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
-                <div class="form-group" style="margin:0;">
-                  <label>Server Address (IP / Domain)</label>
-                  <input type="text" id="rf-s-addr" class="form-control" placeholder="e.g. 103.120.45.10">
-                </div>
-                <div class="form-group" style="margin:0;">
-                  <label>Port</label>
-                  <input type="number" id="rf-s-port" class="form-control" value="9000">
-                </div>
-              </div>
-
-              <!-- Baris 2: Kotak Stream ID lalu kotak Pass -->
+            <!-- Option A: Push to our server with Stream ID -->
+            <div id="rf-s-mode-listener" style="display:flex; flex-direction:column; gap:12px;">
               <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
                 <div class="form-group" style="margin:0;">
-                  <label>Stream ID</label>
-                  <input type="text" id="rf-s-streamid" class="form-control" value="venue_backup">
+                  <label>Stream ID (Manual or Auto)</label>
+                  <div style="display:flex; gap:6px;">
+                    <input type="text" id="rf-s-lis-streamid" class="form-control" placeholder="e.g. cam1_backup" style="font-family:'JetBrains Mono';" oninput="syncSourceFields('s', 'listener')">
+                    <button type="button" class="btn-icon" style="color:var(--amber); border-color:rgba(245,158,11,0.3); white-space:nowrap;" onclick="generateStreamCredentials('s')">Generate</button>
+                  </div>
                 </div>
                 <div class="form-group" style="margin:0;">
-                  <label>Passphrase (AES)</label>
-                  <input type="password" id="rf-s-passphrase" class="form-control" placeholder="Leave empty for cleartext">
+                  <label>Passphrase (Auto-Generated)</label>
+                  <div style="display:flex; gap:6px;">
+                    <input type="text" id="rf-s-lis-passphrase" class="form-control" placeholder="Auto-generated passphrase" style="font-family:'JetBrains Mono';" oninput="syncSourceFields('s', 'listener')">
+                    <button type="button" class="btn-icon" style="white-space:nowrap;" onclick="generatePassphraseOnly('s')">New</button>
+                  </div>
                 </div>
               </div>
+              <div id="rf-s-lis-url-preview" style="font-family:'JetBrains Mono'; font-size:11.5px; color:var(--amber); word-break:break-all;">srt://{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}:8890?mode=caller&amp;streamid=publish:--</div>
+            </div>
 
-              <!-- Baris 3: Kotak Latensi -->
+            <!-- Option B: Push to our server with Passphrase (No Stream ID) -->
+            <div id="rf-s-mode-passphrase" style="display:none; flex-direction:column; gap:12px;">
+              <div style="display:grid; grid-template-columns: 1fr 2fr; gap:12px;">
+                <div class="form-group" style="margin:0;">
+                  <label>UDP Port (Optional / Auto)</label>
+                  <input type="number" id="rf-s-pp-port" class="form-control" placeholder="Auto (10001+)" oninput="updatePushPreview('s')">
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Passphrase Only (No Stream ID · AES-128)</label>
+                  <div style="display:flex; gap:6px;">
+                    <input type="text" id="rf-s-pp-passphrase" class="form-control" placeholder="Auto-generated passphrase" style="font-family:'JetBrains Mono';" oninput="syncSourceFields('s', 'passphrase')">
+                    <button type="button" class="btn-icon" style="color:var(--amber); border-color:rgba(245,158,11,0.3); white-space:nowrap;" onclick="generatePassphraseOnly('s')">Generate</button>
+                  </div>
+                </div>
+              </div>
+              <div id="rf-s-pp-url-preview" style="font-family:'JetBrains Mono'; font-size:11.5px; color:var(--amber); word-break:break-all;">Dedicated UDP port will be assigned automatically when saved</div>
+            </div>
+
+            <!-- Option C: External Input (SRT / RTMP / HLS) -->
+            <div id="rf-s-mode-srt" style="display:none; flex-direction:column; gap:12px;">
               <div class="form-group" style="margin:0;">
-                <label>Latency Buffer (ms)</label>
-                <input type="number" id="rf-s-latency" class="form-control" value="200">
+                <label>Upstream Protocol</label>
+                <select id="rf-s-ext-proto" class="form-control" onchange="handleExternalProtoChange('s', this.value)">
+                  <option value="srt">SRT (Caller Pull from External Server)</option>
+                  <option value="rtmp">RTMP / RTMPS (Pull from External Server)</option>
+                  <option value="hls">HLS .m3u8 (Pull from External Server)</option>
+                </select>
+              </div>
+              <div id="rf-s-ext-srt-fields" style="display:flex; flex-direction:column; gap:12px;">
+                <div style="display:grid; grid-template-columns: 2fr 1fr; gap:12px;">
+                  <div class="form-group" style="margin:0;">
+                    <label>Server Address (IP / Domain)</label>
+                    <input type="text" id="rf-s-addr" class="form-control" placeholder="e.g. 103.120.45.10">
+                  </div>
+                  <div class="form-group" style="margin:0;">
+                    <label>Port</label>
+                    <input type="number" id="rf-s-port" class="form-control" value="9000">
+                  </div>
+                </div>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+                  <div class="form-group" style="margin:0;">
+                    <label>Stream ID</label>
+                    <div style="display:flex; gap:6px;">
+                      <input type="text" id="rf-s-streamid" class="form-control" value="venue_backup">
+                      <button type="button" class="btn-icon" style="white-space:nowrap;" onclick="generateStreamCredentials('s')">Generate</button>
+                    </div>
+                  </div>
+                  <div class="form-group" style="margin:0;">
+                    <label>Passphrase (AES)</label>
+                    <input type="text" id="rf-s-passphrase" class="form-control" placeholder="Leave empty for cleartext">
+                  </div>
+                </div>
+                <div class="form-group" style="margin:0;">
+                  <label>Latency Buffer (ms)</label>
+                  <input type="number" id="rf-s-latency" class="form-control" value="200">
+                </div>
+              </div>
+              <div id="rf-s-ext-url-fields" style="display:none;">
+                <div class="form-group" style="margin:0;">
+                  <label>Source Stream URL (RTMP / HLS)</label>
+                  <input type="text" id="rf-s-ext-url" class="form-control" placeholder="rtmp://server/live/backup or https://server/live/backup.m3u8">
+                </div>
               </div>
             </div>
 
-            <!-- Mode 2: Direct Stream Container -->
+            <!-- Option D: Direct Stream / Local Playback -->
             <div id="rf-s-mode-direct" style="display:none; flex-direction:column; gap:12px;">
               <div class="form-group" style="margin:0;">
+                <label>Source Type</label>
+                <select id="rf-s-direct-kind" class="form-control" onchange="handleDirectKindChange('s', this.value)">
+                  <option value="direct_url">YouTube Live / Streaming Media (HLS, RTSP, RTMP)</option>
+                  <option value="local_playback">Local Playback (Local MediaMTX Path)</option>
+                </select>
+              </div>
+              <div id="rf-s-direct-url-box" class="form-group" style="margin:0;">
                 <label>Direct Stream URL (YouTube Live / Web Live / HLS / RTMP)</label>
                 <input type="text" id="rf-s-url" class="form-control" placeholder="https://www.youtube.com/watch?v=... or https://example.com/live/backup.m3u8">
-                <span style="font-size:11px; color:var(--text-dim); margin-top:4px;">Supports public YouTube Live, Twitch, and web live streams without requiring login, as well as direct HLS (.m3u8), RTMP, and RTSP feeds.</span>
+              </div>
+              <div id="rf-s-local-box" class="form-group" style="display:none; margin:0;">
+                <label>Local Playback Path / Stream Name</label>
+                <input type="text" id="rf-s-local-path" class="form-control" placeholder="e.g. live/backup_feed">
               </div>
             </div>
 
@@ -2062,13 +2359,13 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
                 <div style="color:var(--amber); font-weight:700; margin-bottom:8px; text-transform:uppercase; letter-spacing:0.05em;">Client Ingest Credentials:</div>
                 <div style="display:grid; grid-template-columns:110px 1fr auto; gap:8px 10px; align-items:center; font-family:'JetBrains Mono';">
                   <span style="color:var(--text-dim);">Server URL:</span>
-                  <span id="rf-s-rtmp-server-val" style="color:#fff;">rtmp://{{ server_public_ip or '103.89.5.211' }}:1935/live</span>
+                  <span id="rf-s-rtmp-server-val" style="color:#fff;">rtmp://{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}:1935/live</span>
                   <button type="button" class="btn-icon" style="font-size:10.5px; padding:3px 8px;" onclick="copyToClipboard(document.getElementById('rf-s-rtmp-server-val').textContent)">Copy</button>
                   <span style="color:var(--text-dim);">Stream Key:</span>
                   <span id="rf-s-rtmp-key-val" style="color:#fff; font-weight:700;">--</span>
                   <button type="button" class="btn-icon" style="font-size:10.5px; padding:3px 8px;" onclick="copyToClipboard(document.getElementById('rf-s-rtmp-key-val').textContent)">Copy</button>
                   <span style="color:var(--text-dim);">Full Push URL:</span>
-                  <span id="rf-s-rtmp-full-val" style="color:var(--amber); word-break:break-all;">rtmp://{{ server_public_ip or '103.89.5.211' }}:1935/live/--</span>
+                  <span id="rf-s-rtmp-full-val" style="color:var(--amber); word-break:break-all;">rtmp://{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}:1935/live/--</span>
                   <button type="button" class="btn-icon" style="font-size:10.5px; padding:3px 8px;" onclick="copyToClipboard(document.getElementById('rf-s-rtmp-full-val').textContent)">Copy</button>
                 </div>
               </div>
@@ -2093,6 +2390,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
             <h4 style="font-size:11.5px; text-transform:uppercase; color:var(--amber); margin:0;">Multi-Destination Fan-out</h4>
             <button type="button" class="btn-icon" onclick="addDestinationRow()">+ Add Destination</button>
           </div>
+          <div style="font-size:11px;color:var(--text-dim);margin:-4px 0 10px;">Resource guardrails: maximum 8 destinations per route; video bitrate up to 25,000 kbps and audio up to 512 kbps by default. Server limits are configurable by the operator.</div>
           <div id="destinations-container">
             <!-- Rows added dynamically -->
           </div>
@@ -2148,6 +2446,12 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
       </div>
 
       <div style="background:var(--panel-elevated); border:1px solid var(--border); border-radius:8px; padding:14px; margin-top:14px;">
+        <b style="color:#fff; font-size:13px;">Streaming Client Access</b>
+        <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">Manage encoder and receiver credentials from the dedicated Streaming Access page.</p>
+        <button type="button" class="btn-primary" style="width:100%;justify-content:center" onclick="closeSrtPortModal();switchTab('access')">Open Streaming Access Manager</button>
+      </div>
+
+      <div style="background:var(--panel-elevated); border:1px solid var(--border); border-radius:8px; padding:14px; margin-top:14px;">
         <b style="color:#fff; font-size:13px;">Operator Accounts</b>
         <p style="font-size:12px; color:var(--muted); margin:6px 0 10px;">
           Multiple operator accounts can sign in to this dashboard. Every sign-in is recorded in the Event Log.
@@ -2195,7 +2499,8 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
     <div class="modal-header">
       <div>
         <h2 style="font-size:17px; font-weight:700;">SRT Connection Endpoints &amp; URLs</h2>
-        <span style="font-size:11.5px; color:var(--muted);">Complete connection URL formats for OBS, VLC, vMix, and media players</span>
+        <span style="font-size:11.5px; color:var(--muted);">Connection URL templates for OBS, VLC, vMix, and media players</span>
+        <span style="font-size:11px;color:#fbbf24;display:block;margin-top:5px">Replace USERNAME and PASSWORD with a dedicated credential created in Streaming Access. These are templates, not public access links.</span>
       </div>
       <button class="btn-icon" onclick="closeConnectionUrlsModal()" title="Close">&times;</button>
     </div>
@@ -2206,7 +2511,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         <div style="display:flex; flex-direction:column; gap:8px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
             <label style="color:var(--cyan); margin:0; font-size:12px; font-weight:700;">Target Stream ID / Name</label>
-            <span style="font-size:11px; color:var(--muted); font-family:'JetBrains Mono';">Server IP: <b id="ep-header-ip-text" style="color:#fff;">{{ server_public_ip or '103.89.5.211' }}</b> · Port: <b style="color:#fff;">8890</b></span>
+            <span style="font-size:11px; color:var(--muted); font-family:'JetBrains Mono';">Server IP: <b id="ep-header-ip-text" style="color:#fff;">{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}</b> · Port: <b style="color:#fff;">8890</b></span>
           </div>
           <div style="display:flex; gap:10px; align-items:center;">
             <input type="text" id="ep-stream-name" class="form-control" style="max-width:320px; font-family:'JetBrains Mono'; font-weight:700;" value="MAKASNA" placeholder="e.g. MAKASNA" oninput="refreshEndpointUrls(this.value)">
@@ -2242,7 +2547,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
               <button type="button" onclick="copyTextDirect('caller', 'Mode')" style="padding:2px 7px; font-size:10px; font-weight:700; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.3); color:var(--cyan); border-radius:4px; cursor:pointer;">Copy</button>
             </div>
             <div style="background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:4px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <div><span style="color:var(--muted); font-size:10.5px;">IP: </span><b id="ep-obs-ip-text" style="color:var(--cyan);">{{ server_public_ip or '103.89.5.211' }}</b></div>
+              <div><span style="color:var(--muted); font-size:10.5px;">IP: </span><b id="ep-obs-ip-text" style="color:var(--cyan);">{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}</b></div>
               <button type="button" onclick="copyTextDirect(document.getElementById('ep-obs-ip-text').textContent, 'IP')" style="padding:2px 7px; font-size:10px; font-weight:700; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.3); color:var(--cyan); border-radius:4px; cursor:pointer;">Copy</button>
             </div>
             <div style="background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:4px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -2274,7 +2579,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
               <button type="button" onclick="copyTextDirect('Caller', 'Mode')" style="padding:2px 7px; font-size:10px; font-weight:700; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.3); color:var(--cyan); border-radius:4px; cursor:pointer;">Copy</button>
             </div>
             <div style="background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:4px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <div><span style="color:var(--muted); font-size:10.5px;">IP: </span><b id="ep-ip-text" style="color:var(--cyan);">{{ server_public_ip or '103.89.5.211' }}</b></div>
+              <div><span style="color:var(--muted); font-size:10.5px;">IP: </span><b id="ep-ip-text" style="color:var(--cyan);">{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}</b></div>
               <button type="button" onclick="copyTextDirect(document.getElementById('ep-ip-text').textContent, 'IP')" style="padding:2px 7px; font-size:10px; font-weight:700; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.3); color:var(--cyan); border-radius:4px; cursor:pointer;">Copy</button>
             </div>
             <div style="background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:4px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -2319,7 +2624,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
               <button type="button" onclick="copyTextDirect('Caller', 'Type/Mode')" style="padding:2px 7px; font-size:10px; font-weight:700; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.3); color:var(--cyan); border-radius:4px; cursor:pointer;">Copy</button>
             </div>
             <div style="background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:4px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:6px;">
-              <div><span style="color:var(--muted); font-size:10.5px;">Hostname: </span><b id="ep-ip-recv-text" style="color:var(--cyan);">{{ server_public_ip or '103.89.5.211' }}</b></div>
+              <div><span style="color:var(--muted); font-size:10.5px;">Hostname: </span><b id="ep-ip-recv-text" style="color:var(--cyan);">{{ server_public_ip or 'PUBLIC_HOST_NOT_CONFIGURED' }}</b></div>
               <button type="button" onclick="copyTextDirect(document.getElementById('ep-ip-recv-text').textContent, 'Hostname')" style="padding:2px 7px; font-size:10px; font-weight:700; background:rgba(0,229,255,0.12); border:1px solid rgba(0,229,255,0.3); color:var(--cyan); border-radius:4px; cursor:pointer;">Copy</button>
             </div>
             <div style="background:rgba(0,0,0,0.4); padding:6px 10px; border-radius:4px; border:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; gap:6px;">
@@ -2367,7 +2672,7 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
         <!-- Card 4: HLS Web Stream (Browser / Safari / Mobile) -->
         <div style="background:var(--panel-elevated); border:1px solid var(--border); border-radius:8px; padding:12px 14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <b style="color:#fff; font-size:13px;">HLS Stream URL (Web Browser / Safari / Mobile)</b>
+            <b style="color:#fff; font-size:13px;">Private Client Monitor Link</b>
             <button class="btn-icon" style="color:var(--cyan); font-weight:600;" onclick="copyInputVal('url-hls-receiver')">Copy URL</button>
           </div>
           <div style="display:flex; gap:8px;">
@@ -2409,6 +2714,11 @@ async function api(url, opts = {}) {
   const headers = Object.assign({}, opts.headers || {});
   if (opts.body && typeof opts.body === 'string' && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
+  }
+  const method = String(opts.method || 'GET').toUpperCase();
+  if (!['GET', 'HEAD', 'OPTIONS', 'TRACE'].includes(method)) {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta && csrfMeta.content) headers['X-CSRF-Token'] = csrfMeta.content;
   }
   const fetchOpts = Object.assign({}, opts, {
     cache: 'no-store',
@@ -2514,6 +2824,8 @@ async function pollSystemStats() {
       setOverviewText('ov-tx', `${Number(s.tx_mbps).toFixed(2)} Mbps`);
       setOverviewText('ov-routes', s.total_routes);
       setOverviewText('ov-active-routes', s.active_routes);
+      setOverviewText('ov-ffmpeg-count', `${s.active_ffmpeg_processes ?? s.active_routes} / ${s.max_ffmpeg_processes ?? '—'}`);
+      setOverviewText('ov-transcode-count', `${s.transcode_routes ?? 0} / ${s.max_concurrent_transcode_routes ?? '—'}`);
       setOverviewRing('ov-cpu-ring', s.cpu);
       setOverviewRing('ov-ram-ring', s.ram_percent);
       overviewNetSamples.push({rx:Number(s.rx_mbps)||0,tx:Number(s.tx_mbps)||0,time:new Date().toLocaleTimeString('en-GB',{hour12:false})});
@@ -2529,7 +2841,7 @@ pollSystemStats();
 
 // Inbound SRT Ingest & Listeners Poller
 let latestSrtPort = 8890;
-const SERVER_PUBLIC_IP = '{{ server_public_ip or "103.89.5.211" }}';
+const SERVER_PUBLIC_IP = '{{ server_public_ip or "" }}';
 const CURRENT_USER = '{{ user or "admin" }}';
 let serverHostName = SERVER_PUBLIC_IP;
 let latestInboundPublishers = [];
@@ -2866,13 +3178,13 @@ function switchEndpointTab(tab) {
 function refreshEndpointUrls(rawName) {
   const name = (rawName || 'MAKASNA').trim() || 'MAKASNA';
   // Always use raw public IP so client encoders/players connect reliably without domain DNS resolution
-  const srtHost = SERVER_PUBLIC_IP;
+  const srtHost = SERVER_PUBLIC_IP || 'PUBLIC_HOST_NOT_CONFIGURED';
   const port = latestSrtPort || 8890;
 
   // 1. Sender URLs (include mode=caller for direct one-click copying)
-  const obsSend = `srt://${srtHost}:${port}?mode=caller&streamid=publish:${name}`;
-  const vmixSend = `srt://${srtHost}:${port}?mode=caller&streamid=publish:${name}&latency=200000`;
-  const ffmpegSend = `ffmpeg -re -i input.mp4 -c copy -f mpegts "srt://${srtHost}:${port}?mode=caller&streamid=publish:${name}&latency=200000"`;
+  const obsSend = `srt://${srtHost}:${port}?mode=caller&streamid=publish:${name}:USERNAME:PASSWORD`;
+  const vmixSend = `srt://${srtHost}:${port}?mode=caller&streamid=publish:${name}:USERNAME:PASSWORD&latency=200000`;
+  const ffmpegSend = `ffmpeg -re -i input.mp4 -c copy -f mpegts "srt://${srtHost}:${port}?mode=caller&streamid=publish:${name}:USERNAME:PASSWORD&latency=200000"`;
 
   const elObsSend = document.getElementById('url-obs-sender');
   const elVmixSend = document.getElementById('url-vmix-sender');
@@ -2886,21 +3198,21 @@ function refreshEndpointUrls(rawName) {
   const elObsSidText = document.getElementById('ep-obs-sid-text');
   if (elObsIpText) elObsIpText.textContent = srtHost;
   if (elObsPortText) elObsPortText.textContent = port;
-  if (elObsSidText) elObsSidText.textContent = `publish:${name}`;
+  if (elObsSidText) elObsSidText.textContent = `publish:${name}:USERNAME:PASSWORD`;
 
   const elIpText = document.getElementById('ep-ip-text');
   const elPortText = document.getElementById('ep-port-text');
   const elSidText = document.getElementById('ep-sid-send-text');
   if (elIpText) elIpText.textContent = srtHost;
   if (elPortText) elPortText.textContent = port;
-  if (elSidText) elSidText.textContent = `publish:${name}`;
+  if (elSidText) elSidText.textContent = `publish:${name}:USERNAME:PASSWORD`;
 
   // 2. Receiver URLs (include mode=caller)
-  const vmixRecv = `srt://${srtHost}:${port}?mode=caller&streamid=read:${name}&latency=200000`;
-  const vlcRecv = `srt://${srtHost}:${port}?mode=caller&streamid=read:${name}`;
-  const obsRecv = `srt://${srtHost}:${port}?mode=caller&streamid=read:${name}`;
-  const hlsRecv = `http://${srtHost}:8888/${name}/index.m3u8`;
-  const rtspRecv = `rtsp://${srtHost}:8554/${name}`;
+  const vmixRecv = `srt://${srtHost}:${port}?mode=caller&streamid=read:${name}:USERNAME:PASSWORD&latency=200000`;
+  const vlcRecv = `srt://${srtHost}:${port}?mode=caller&streamid=read:${name}:USERNAME:PASSWORD`;
+  const obsRecv = `srt://${srtHost}:${port}?mode=caller&streamid=read:${name}:USERNAME:PASSWORD`;
+  const hlsRecv = 'Create a route, then use Routes → Share Monitor to generate a private HLS + WebRTC link';
+  const rtspRecv = `rtsp://USERNAME:PASSWORD@${srtHost}:8554/${name}`;
 
   const elVmixRecv = document.getElementById('url-vmix-receiver');
   const elVlcRecv = document.getElementById('url-vlc-receiver');
@@ -2919,8 +3231,8 @@ function refreshEndpointUrls(rawName) {
   const elSidNote = document.getElementById('ep-sid-recv-note');
   if (elIpRecv) elIpRecv.textContent = srtHost;
   if (elPortRecv) elPortRecv.textContent = port;
-  if (elSidRecv) elSidRecv.textContent = `read:${name}`;
-  if (elSidNote) elSidNote.textContent = `read:${name}`;
+  if (elSidRecv) elSidRecv.textContent = `read:${name}:USERNAME:PASSWORD`;
+  if (elSidNote) elSidNote.textContent = `read:${name}:USERNAME:PASSWORD`;
 }
 
 function copyInputVal(id, label) {
@@ -2971,21 +3283,6 @@ function previewIncomingStream(streamId) {
   pollTelemetry();
   if (telemTimer) clearInterval(telemTimer);
   telemTimer = setInterval(pollTelemetry, 2500);
-}
-
-function getNextAvailableFanoutPort(startPort = 12105) {
-  const used = new Set();
-  (currentRoutes || []).forEach(r => {
-    (r.destinations || []).forEach(d => {
-      const p = parseInt(d.port);
-      if (p) used.add(p);
-    });
-  });
-  let port = startPort;
-  while (used.has(port) && port < 12150) {
-    port++;
-  }
-  return port;
 }
 
 function adoptStreamToRoute(streamId) {
@@ -3055,18 +3352,13 @@ function renderRoutes() {
     const activeSrc = (r.current_active_source || 'primary').toUpperCase();
     
     const p = r.primary_source;
-    const inputTag = `${p.type.toUpperCase()}:${p.port || p.stream_id}`;
+    const inputTag = p.type === 'srt_listener' ? `SRT_AUTH:${(r.client_access_publish_paths || []).join(',') || 'MediaMTX'}` : `${p.type.toUpperCase()}:${p.port || p.stream_id}`;
 
     const destTags = (r.destinations || []).map(d => {
       let label = d.type.toUpperCase();
       try {
         if (d.type === 'srt_listener') {
-          const port = d.port || (d.url.includes('://') ? (new URL(d.url).port) : '12105');
-          if (parseInt(port) === 12105) {
-            return `<span class="tag" style="background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);" title="SLS Hub Multi-Client TV Pool (Simultaneous Callers)">HUB_SLS:12105</span>`;
-          } else {
-            return `<span class="tag" style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);" title="Single Dedicated Listener (1:1)">SRT_DEDICATED:${port}</span>`;
-          }
+          return `<span class="tag" style="background:rgba(16,185,129,0.15); color:#34d399; border:1px solid rgba(16,185,129,0.35);" title="Authenticated MediaMTX SRT output; receiver requires a Read-granted client credential">SRT_AUTH:8890</span>`;
         }
         if (d.url.includes('://')) {
           const u = new URL(d.url);
@@ -3111,6 +3403,7 @@ function renderRoutes() {
               : `<button class="btn-icon btn-start" onclick="startRoute('${r.id}')">Start</button>`
             }
             <button class="btn-icon" onclick="inspectRoute('${r.id}')">Inspect</button>
+            <button class="btn-icon" data-share-route="${escapeHtml(r.id)}" onclick="manageShareLinks(this.dataset.shareRoute)">Share Monitor</button>
             <button class="btn-icon" onclick="cloneRoute('${r.id}')">Clone</button>
             <button class="btn-icon" onclick="editRoute('${r.id}')">Edit</button>
             <button class="btn-icon btn-danger" onclick="deleteRoute('${r.id}')">Delete</button>
@@ -3126,7 +3419,7 @@ function renderRoutes() {
     const statusText = r.running ? 'Running' : 'Stopped';
     const activeSrc = (r.current_active_source || 'primary').toUpperCase();
     const p = r.primary_source;
-    const inputTag = `${p.type.toUpperCase()}:${p.port || p.stream_id}`;
+    const inputTag = p.type === 'srt_listener' ? `SRT_AUTH:${(r.client_access_publish_paths || []).join(',') || 'MediaMTX'}` : `${p.type.toUpperCase()}:${p.port || p.stream_id}`;
     
     let rateText = '--';
     let rttText = '--';
@@ -3175,6 +3468,7 @@ function renderRoutes() {
             : `<button class="btn-icon btn-start" onclick="startRoute('${r.id}')">Start</button>`
           }
           <button class="btn-icon" onclick="inspectRoute('${r.id}')">Inspect</button>
+          <button class="btn-icon" data-share-route="${escapeHtml(r.id)}" onclick="manageShareLinks(this.dataset.shareRoute)">Share Monitor</button>
           <button class="btn-icon" onclick="editRoute('${r.id}')">Edit</button>
           <button class="btn-icon" onclick="cloneRoute('${r.id}')">Clone</button>
           <button class="btn-icon btn-danger" onclick="deleteRoute('${r.id}')">Delete Route</button>
@@ -3182,6 +3476,83 @@ function renderRoutes() {
       </div>
     `;
   }).join('');
+}
+
+// Private Monitor Link manager: one bearer link per route, custom expiry, revocable by admin.
+async function manageShareLinks(routeId) {
+  let dialog = document.getElementById('share-link-dialog');
+  if (!dialog) {
+    dialog = document.createElement('dialog');
+    dialog.id = 'share-link-dialog';
+    dialog.style.cssText = 'width:min(560px,calc(100vw - 28px));max-height:85vh;overflow:auto;border:1px solid var(--border);border-radius:14px;background:var(--panel);color:var(--text);padding:20px;box-shadow:0 24px 80px rgba(0,0,0,.55);margin:auto;';
+    dialog.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px">
+        <div><h2 style="font-size:17px;margin:0">Private Monitor Links</h2><p id="share-link-route-name" style="font-size:12px;color:var(--muted);margin:5px 0 0"></p></div>
+        <button type="button" class="btn-icon" id="share-link-close">Close</button>
+      </div>
+      <form id="share-link-form" style="display:grid;gap:10px;padding:12px;border:1px solid var(--border);border-radius:10px;margin-bottom:14px">
+        <label style="font-size:12px;color:var(--muted)">Link expiry date and time (your local timezone)</label>
+        <input id="share-link-expiry" type="datetime-local" required style="width:100%;padding:10px;border-radius:8px;background:var(--bg);color:var(--text);border:1px solid var(--border)">
+        <div style="font-size:11px;color:var(--muted)">HLS and WebRTC are both enabled. This is a bearer link: anyone who has it can view this stream until expiry or revocation. Share links only over HTTPS; HTTP does not encrypt the token in transit.</div>
+        <button class="btn-primary" type="submit">Generate Monitor Link</button>
+      </form>
+      <div id="share-link-result" style="display:none;gap:8px;margin-bottom:14px"></div>
+      <h3 style="font-size:13px;margin:8px 0">Existing links</h3>
+      <div id="share-link-list" style="display:grid;gap:8px"><span style="color:var(--muted);font-size:12px">Loading…</span></div>`;
+    document.body.appendChild(dialog);
+    dialog.querySelector('#share-link-close').addEventListener('click', () => dialog.close());
+    dialog.querySelector('#share-link-form').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const input = dialog.querySelector('#share-link-expiry');
+      if (!input.value) return;
+      const expiry = new Date(input.value);
+      if (!Number.isFinite(expiry.getTime()) || expiry <= new Date()) { alert('Expiry must be in the future.'); return; }
+      try {
+        const result = await api(`/api/routes/${encodeURIComponent(dialog.dataset.routeId)}/share-links`, {
+          method: 'POST', body: JSON.stringify({expires_at: expiry.toISOString(), protocols: ['hls','webrtc']})
+        });
+        const box = dialog.querySelector('#share-link-result');
+        box.style.display = 'grid';
+        box.replaceChildren();
+        const label = document.createElement('strong'); label.textContent = 'Copy this link now. The token is only shown once.';
+        const field = document.createElement('input'); field.readOnly = true; field.value = new URL(result.monitor_path, window.location.origin).href; field.style.cssText = 'width:100%;padding:9px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:7px';
+        const copy = document.createElement('button'); copy.type = 'button'; copy.className = 'btn-icon'; copy.textContent = 'Copy link'; copy.addEventListener('click', async () => { if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(field.value); copy.textContent = 'Copied'; } else { field.select(); document.execCommand('copy'); copy.textContent = 'Copied'; } });
+        box.append(label, field, copy);
+        await refreshShareLinkList(dialog);
+      } catch (error) { alert(error.message); }
+    });
+  }
+  dialog.dataset.routeId = routeId;
+  const route = currentRoutes.find(item => item.id === routeId);
+  dialog.querySelector('#share-link-route-name').textContent = route ? route.name : routeId;
+  const expiryInput = dialog.querySelector('#share-link-expiry');
+  const defaultExpiry = new Date(Date.now() + 24*60*60*1000);
+  expiryInput.value = new Date(defaultExpiry.getTime() - defaultExpiry.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  dialog.querySelector('#share-link-result').style.display = 'none';
+  await refreshShareLinkList(dialog);
+  if (!dialog.open) dialog.showModal();
+}
+
+async function refreshShareLinkList(dialog) {
+  const list = dialog.querySelector('#share-link-list');
+  list.replaceChildren();
+  try {
+    const data = await api(`/api/routes/${encodeURIComponent(dialog.dataset.routeId)}/share-links`);
+    if (!data.links.length) { const empty = document.createElement('p'); empty.textContent = 'No monitor links created for this route.'; empty.style.color = 'var(--muted)'; list.append(empty); return; }
+    data.links.sort((a,b) => String(b.created_at).localeCompare(String(a.created_at))).forEach(link => {
+      const row = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:8px';
+      const info = document.createElement('div'); info.style.cssText = 'min-width:0;font-size:12px';
+      const state = document.createElement('strong'); state.textContent = link.revoked_at ? 'Revoked' : (new Date(link.expires_at) <= new Date() ? 'Expired' : 'Active');
+      const expiry = document.createElement('div'); expiry.textContent = 'Expires: ' + new Date(link.expires_at).toLocaleString(); expiry.style.cssText = 'color:var(--muted);margin-top:4px';
+      info.append(state, expiry); row.append(info);
+      if (!link.revoked_at && new Date(link.expires_at) > new Date()) {
+        const revoke = document.createElement('button'); revoke.type = 'button'; revoke.className = 'btn-icon btn-danger'; revoke.textContent = 'Revoke';
+        revoke.addEventListener('click', async () => { if (!confirm('Revoke this monitor link?')) return; try { await api(`/api/share-links/${encodeURIComponent(link.id)}`, {method:'DELETE'}); await refreshShareLinkList(dialog); } catch(e) { alert(e.message); } });
+        row.append(revoke);
+      }
+      list.append(row);
+    });
+  } catch (error) { const msg = document.createElement('p'); msg.textContent = error.message; msg.style.color = 'var(--red)'; list.append(msg); }
 }
 
 // Route actions
@@ -3805,10 +4176,7 @@ async function initTelemPlayer(video, streamName, preferredEngine = 'webrtc') {
       const offer = await pc.createOffer();
       await pc.setLocalDescription(offer);
 
-      const whepUrls = [
-        `/whep/${encodeURIComponent(streamName)}/whep`,
-        `http://${window.location.hostname}:8889/${encodeURIComponent(streamName)}/whep`
-      ];
+      const whepUrls = [`/whep/${encodeURIComponent(streamName)}/whep`];
 
       let answerSdp = null;
       let lastErr = null;
@@ -3816,7 +4184,7 @@ async function initTelemPlayer(video, streamName, preferredEngine = 'webrtc') {
         try {
           const resp = await fetch(url, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/sdp' },
+            headers: { 'Content-Type': 'application/sdp', 'X-CSRF-Token': document.querySelector('meta[name=\"csrf-token\"]')?.content || '' },
             body: offer.sdp
           });
           if (resp.ok) {
@@ -3892,6 +4260,82 @@ function openWebRTCViewer() {
 let destinationCount = 0;
 window.resetDestinationsForQuickAdd = function(){ const c=document.getElementById('destinations-container'); if(c)c.innerHTML=''; destinationCount=0; };
 
+function _randomToken(len, alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789') {
+  const bytes = new Uint8Array(len);
+  if (window.crypto && window.crypto.getRandomValues) {
+    window.crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < len; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  let out = '';
+  for (let i = 0; i < len; i++) out += alphabet[bytes[i] % alphabet.length];
+  return out;
+}
+
+function generatePassphraseOnly(prefix) {
+  const pass = _randomToken(20, 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789_-');
+  ['rf-' + prefix + '-lis-passphrase', 'rf-' + prefix + '-pp-passphrase', 'rf-' + prefix + '-passphrase'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = pass;
+  });
+  updatePushPreview(prefix);
+  return pass;
+}
+
+function generateStreamCredentials(prefix) {
+  const sid = `stream_${_randomToken(8, 'abcdefgh0123456789')}`;
+  ['rf-' + prefix + '-lis-streamid', 'rf-' + prefix + '-streamid'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = sid;
+  });
+  // Always auto-generate a matching passphrase whenever Generate is clicked
+  generatePassphraseOnly(prefix);
+}
+
+function syncSourceFields(prefix, mode) {
+  const sidSrc = document.getElementById(`rf-${prefix}-${mode === 'listener' ? 'lis' : 'pp'}-streamid`);
+  const passSrc = document.getElementById(`rf-${prefix}-${mode === 'listener' ? 'lis' : 'pp'}-passphrase`);
+  const mainSid = document.getElementById(`rf-${prefix}-streamid`);
+  const mainPass = document.getElementById(`rf-${prefix}-passphrase`);
+  if (sidSrc && mainSid) mainSid.value = sidSrc.value;
+  if (passSrc && mainPass) mainPass.value = passSrc.value;
+  updatePushPreview(prefix);
+}
+
+function updatePushPreview(prefix) {
+  const host = SERVER_PUBLIC_IP || window.location.hostname || 'PUBLIC_HOST_NOT_CONFIGURED';
+  const lisSid = (document.getElementById(`rf-${prefix}-lis-streamid`)?.value || '').trim() || '--';
+  const lisPass = (document.getElementById(`rf-${prefix}-lis-passphrase`)?.value || '').trim();
+  const lisPreview = document.getElementById(`rf-${prefix}-lis-url-preview`);
+  if (lisPreview) {
+    lisPreview.textContent = `srt://${host}:8890?mode=caller&streamid=publish:${lisSid}` + (lisPass ? `&passphrase=${lisPass}` : '');
+  }
+  const ppPort = (document.getElementById(`rf-${prefix}-pp-port`)?.value || '').trim() || 'AUTO';
+  const ppPass = (document.getElementById(`rf-${prefix}-pp-passphrase`)?.value || '').trim();
+  const ppPreview = document.getElementById(`rf-${prefix}-pp-url-preview`);
+  if (ppPreview) {
+    if (!ppPass) {
+      ppPreview.textContent = 'Click "Generate" to create a passphrase automatically';
+    } else {
+      ppPreview.textContent = `srt://${host}:${ppPort}?mode=caller&passphrase=${ppPass}`;
+    }
+  }
+}
+
+function handleExternalProtoChange(prefix, proto) {
+  const srtFields = document.getElementById(`rf-${prefix}-ext-srt-fields`);
+  const urlFields = document.getElementById(`rf-${prefix}-ext-url-fields`);
+  if (srtFields) srtFields.style.display = (proto === 'srt') ? 'flex' : 'none';
+  if (urlFields) urlFields.style.display = (proto === 'rtmp' || proto === 'hls') ? 'flex' : 'none';
+}
+
+function handleDirectKindChange(prefix, kind) {
+  const urlBox = document.getElementById(`rf-${prefix}-direct-url-box`);
+  const localBox = document.getElementById(`rf-${prefix}-local-box`);
+  if (urlBox) urlBox.style.display = (kind === 'direct_url') ? 'block' : 'none';
+  if (localBox) localBox.style.display = (kind === 'local_playback') ? 'block' : 'none';
+}
+
 function generateRtmpKey(prefix) {
   const chars = '0123456789abcdef';
   let rand = '';
@@ -3911,7 +4355,7 @@ function updateRtmpDisplay(prefix) {
   const keyVal = inputEl ? inputEl.value.trim() : '';
   const keyDisplay = document.getElementById(`rf-${prefix}-rtmp-key-val`);
   const fullDisplay = document.getElementById(`rf-${prefix}-rtmp-full-val`);
-  const server = `rtmp://${SERVER_PUBLIC_IP}:1935/live`;
+  const server = `rtmp://${SERVER_PUBLIC_IP || 'PUBLIC_HOST_NOT_CONFIGURED'}:1935/live`;
   if (keyDisplay) keyDisplay.textContent = keyVal || '--';
   if (fullDisplay) fullDisplay.textContent = keyVal ? `${server}/${keyVal}` : `${server}/--`;
 }
@@ -3964,12 +4408,11 @@ function openAddRouteModal() {
   document.getElementById('destinations-container').innerHTML = '';
   destinationCount = 0;
 
-  // Automatically prepare 1 Multi-Destination Fan-out output
-  const port = getNextAvailableFanoutPort(12105);
+  // Automatically prepare one authenticated MediaMTX SRT output.
   addDestinationRow({
     label: 'Output 1',
     type: 'srt_listener',
-    port: port,
+    port: 8890,
     latency: 200
   });
 
@@ -3977,10 +4420,14 @@ function openAddRouteModal() {
   if (destinationCount > 0) {
     updateDedicatedListenerDisplay(document.getElementById(`dest-card-1`), 1);
   }
-  document.getElementById('rf-p-type').value = 'srt_caller';
-  handleSourceTypeChange('srt_caller');
-  document.getElementById('rf-s-type').value = 'srt_caller';
-  handleSecondarySourceTypeChange('srt_caller');
+  if (document.getElementById('rf-p-audio-mode')) document.getElementById('rf-p-audio-mode').value = 'multitrack';
+  if (document.getElementById('rf-p-audio-tracks')) document.getElementById('rf-p-audio-tracks').value = 'auto';
+  document.getElementById('rf-p-type').value = 'srt_listener';
+  handleSourceTypeChange('srt_listener');
+  document.getElementById('rf-s-type').value = 'srt_listener';
+  handleSecondarySourceTypeChange('srt_listener');
+  generateStreamCredentials('p');
+  generateStreamCredentials('s');
   generateRtmpKey('p');
   generateRtmpKey('s');
   document.getElementById('rf-s-enabled').checked = false;
@@ -4007,14 +4454,34 @@ function editRoute(id) {
 
   // Primary
   const p = r.primary_source || {};
-  document.getElementById('rf-p-type').value = p.type || 'srt_caller';
-  handleSourceTypeChange(p.type || 'srt_caller');
-  document.getElementById('rf-p-port').value = p.port || (p.type === 'srt_caller' ? 9000 : 12100);
+  const pNormType = (p.type === 'srt_caller') ? 'external_input' : (p.type === 'local_playback' ? 'direct_url' : (p.type || 'srt_listener'));
+  document.getElementById('rf-p-type').value = pNormType;
+  handleSourceTypeChange(pNormType);
+  if (p.type === 'local_playback') {
+    if (document.getElementById('rf-p-direct-kind')) document.getElementById('rf-p-direct-kind').value = 'local_playback';
+    handleDirectKindChange('p', 'local_playback');
+    if (document.getElementById('rf-p-local-path')) document.getElementById('rf-p-local-path').value = p.stream_id || p.url || '';
+  } else {
+    if (document.getElementById('rf-p-direct-kind')) document.getElementById('rf-p-direct-kind').value = 'direct_url';
+    handleDirectKindChange('p', 'direct_url');
+  }
+  const pExtProto = p.external_protocol || ((p.url || '').startsWith('rtmp') ? 'rtmp' : ((p.url || '').includes('.m3u8') ? 'hls' : 'srt'));
+  if (document.getElementById('rf-p-ext-proto')) document.getElementById('rf-p-ext-proto').value = pExtProto;
+  handleExternalProtoChange('p', pExtProto);
+  if (document.getElementById('rf-p-ext-url')) document.getElementById('rf-p-ext-url').value = p.url || '';
+  document.getElementById('rf-p-port').value = p.port || 8890;
+  if (document.getElementById('rf-p-pp-port')) document.getElementById('rf-p-pp-port').value = (p.type === 'srt_passphrase' && p.port) ? p.port : '';
   document.getElementById('rf-p-addr').value = p.address || '';
   document.getElementById('rf-p-url').value = p.url || '';
   document.getElementById('rf-p-streamid').value = p.stream_id || '';
+  if (document.getElementById('rf-p-lis-streamid')) document.getElementById('rf-p-lis-streamid').value = p.stream_id || '';
   document.getElementById('rf-p-latency').value = p.latency || 200;
   document.getElementById('rf-p-passphrase').value = p.passphrase || '';
+  if (document.getElementById('rf-p-lis-passphrase')) document.getElementById('rf-p-lis-passphrase').value = p.passphrase || '';
+  if (document.getElementById('rf-p-pp-passphrase')) document.getElementById('rf-p-pp-passphrase').value = p.passphrase || '';
+  if (document.getElementById('rf-p-audio-mode')) document.getElementById('rf-p-audio-mode').value = p.audio_mode || 'multitrack';
+  if (document.getElementById('rf-p-audio-tracks')) document.getElementById('rf-p-audio-tracks').value = p.audio_tracks || 'auto';
+  updatePushPreview('p');
   if (p.stream_key || (p.type === 'rtmp_server' && p.stream_id)) {
     document.getElementById('rf-p-rtmp-key').value = p.stream_key || p.stream_id;
     updateRtmpDisplay('p');
@@ -4028,14 +4495,32 @@ function editRoute(id) {
   const s = r.secondary_source || {};
   document.getElementById('rf-s-enabled').checked = Boolean(s.enabled);
   toggleSecondarySource(Boolean(s.enabled));
-  document.getElementById('rf-s-type').value = s.type || 'srt_caller';
-  handleSecondarySourceTypeChange(s.type || 'srt_caller');
+  const sNormType = (s.type === 'srt_caller') ? 'external_input' : (s.type === 'local_playback' ? 'direct_url' : (s.type || 'srt_listener'));
+  document.getElementById('rf-s-type').value = sNormType;
+  handleSecondarySourceTypeChange(sNormType);
+  if (s.type === 'local_playback') {
+    if (document.getElementById('rf-s-direct-kind')) document.getElementById('rf-s-direct-kind').value = 'local_playback';
+    handleDirectKindChange('s', 'local_playback');
+    if (document.getElementById('rf-s-local-path')) document.getElementById('rf-s-local-path').value = s.stream_id || s.url || '';
+  } else {
+    if (document.getElementById('rf-s-direct-kind')) document.getElementById('rf-s-direct-kind').value = 'direct_url';
+    handleDirectKindChange('s', 'direct_url');
+  }
+  const sExtProto = s.external_protocol || ((s.url || '').startsWith('rtmp') ? 'rtmp' : ((s.url || '').includes('.m3u8') ? 'hls' : 'srt'));
+  if (document.getElementById('rf-s-ext-proto')) document.getElementById('rf-s-ext-proto').value = sExtProto;
+  handleExternalProtoChange('s', sExtProto);
+  if (document.getElementById('rf-s-ext-url')) document.getElementById('rf-s-ext-url').value = s.url || '';
   document.getElementById('rf-s-port').value = s.port || (s.type === 'srt_caller' ? 9000 : 12101);
+  if (document.getElementById('rf-s-pp-port')) document.getElementById('rf-s-pp-port').value = (s.type === 'srt_passphrase' && s.port) ? s.port : '';
   document.getElementById('rf-s-addr').value = s.address || '';
   document.getElementById('rf-s-url').value = s.url || '';
   document.getElementById('rf-s-streamid').value = s.stream_id || '';
+  if (document.getElementById('rf-s-lis-streamid')) document.getElementById('rf-s-lis-streamid').value = s.stream_id || '';
   document.getElementById('rf-s-latency').value = s.latency || 200;
   document.getElementById('rf-s-passphrase').value = s.passphrase || '';
+  if (document.getElementById('rf-s-lis-passphrase')) document.getElementById('rf-s-lis-passphrase').value = s.passphrase || '';
+  if (document.getElementById('rf-s-pp-passphrase')) document.getElementById('rf-s-pp-passphrase').value = s.passphrase || '';
+  updatePushPreview('s');
   if (s.stream_key || (s.type === 'rtmp_server' && s.stream_id)) {
     document.getElementById('rf-s-rtmp-key').value = s.stream_key || s.stream_id;
     updateRtmpDisplay('s');
@@ -4153,15 +4638,21 @@ function routeWizardValidate(step) {
   }
   if (step === 1) {
     const type = document.getElementById('rf-p-type').value;
-    const required = type === 'direct_url' ? document.getElementById('rf-p-url') : type === 'rtmp_server' ? document.getElementById('rf-p-rtmp-key') : document.getElementById('rf-p-addr');
-    if (required) {
-      required.required = true;
-      if (!required.value.trim()) {
-        required.value = '';
-        required.focus();
-        required.reportValidity();
-        return false;
-      }
+    let required = null;
+    if (type === 'direct_url') {
+      const kind = document.getElementById('rf-p-direct-kind')?.value || 'direct_url';
+      required = kind === 'local_playback' ? document.getElementById('rf-p-local-path') : document.getElementById('rf-p-url');
+    } else if (type === 'rtmp_server') {
+      required = document.getElementById('rf-p-rtmp-key');
+    } else if (type === 'external_input' || type === 'srt_caller') {
+      const proto = document.getElementById('rf-p-ext-proto')?.value || 'srt';
+      required = (proto === 'rtmp' || proto === 'hls') ? document.getElementById('rf-p-ext-url') : document.getElementById('rf-p-addr');
+    }
+    if (required && !required.value.trim()) {
+      required.value = '';
+      required.focus();
+      required.reportValidity();
+      return false;
     }
   }
   if (step === 3 && !document.querySelectorAll('#destinations-container .dest-card').length) {
@@ -4181,7 +4672,7 @@ function routeWizardBuildSummary() {
     const type = card.querySelector('[name="dest_type"]')?.selectedOptions[0]?.textContent || 'Unknown';
     return '<div class="route-wizard-summary-row"><span>' + escapeHtml(label) + '</span><b>' + escapeHtml(type) + '</b></div>';
   }).join('');
-  target.innerHTML = '<div class="route-wizard-summary-card"><h4>Route</h4><strong>' + escapeHtml(value('rf-name')) + '</strong><small>Failover policy: ' + escapeHtml(value('rf-policy')) + '</small></div><div class="route-wizard-summary-card"><h4>Primary Input</h4><strong>' + escapeHtml(document.getElementById('rf-p-type').selectedOptions[0].textContent) + '</strong><small>' + escapeHtml(primaryTarget) + '</small></div><div class="route-wizard-summary-card"><h4>Secondary / Failover</h4><strong>' + (document.getElementById('rf-s-enabled').checked ? 'Enabled' : 'Disabled') + '</strong><small>' + escapeHtml(document.getElementById('rf-s-type').selectedOptions[0].textContent) + '</small></div><div class="route-wizard-summary-card"><h4>Destinations (' + document.querySelectorAll('#destinations-container .dest-card').length + ')</h4>' + (destinations || '<small>No destination configured</small>') + '</div>';
+  target.innerHTML = '<div class="route-wizard-summary-card"><h4>Route</h4><strong>' + escapeHtml(value('rf-name')) + '</strong><small>Failover policy: ' + escapeHtml(value('rf-policy')) + '</small></div><div class="route-wizard-summary-card"><h4>Primary Input</h4><strong>' + escapeHtml(document.getElementById('rf-p-type').selectedOptions[0].textContent) + '</strong><small>' + escapeHtml(primaryTarget) + '</small><small>Audio: ' + escapeHtml(document.getElementById('rf-p-audio-mode')?.selectedOptions[0]?.textContent || 'Multitrack Passthrough') + '</small></div><div class="route-wizard-summary-card"><h4>Secondary / Failover</h4><strong>' + (document.getElementById('rf-s-enabled').checked ? 'Enabled' : 'Disabled') + '</strong><small>' + escapeHtml(document.getElementById('rf-s-type').selectedOptions[0].textContent) + '</small></div><div class="route-wizard-summary-card"><h4>Destinations (' + document.querySelectorAll('#destinations-container .dest-card').length + ')</h4>' + (destinations || '<small>No destination configured</small>') + '</div>';
 }
 
 function closeRouteModal() {
@@ -4198,33 +4689,55 @@ function handleSourceTypeChange(type) {
   const srtBox = document.getElementById('rf-p-mode-srt');
   const directBox = document.getElementById('rf-p-mode-direct');
   const rtmpBox = document.getElementById('rf-p-mode-rtmp');
+  const listenerBox = document.getElementById('rf-p-mode-listener');
+  const passBox = document.getElementById('rf-p-mode-passphrase');
   const addr = document.getElementById('rf-p-addr');
   const url = document.getElementById('rf-p-url');
   const rtmpKey = document.getElementById('rf-p-rtmp-key');
 
-  if (addr) addr.required = (type === 'srt_caller');
-  if (url) url.required = (type === 'direct_url');
-  if (rtmpKey) rtmpKey.required = (type === 'rtmp_server');
+  if (addr) addr.required = false;
+  if (url) url.required = false;
+  if (rtmpKey) rtmpKey.required = false;
 
-  if (srtBox) srtBox.style.display = (type === 'srt_caller') ? 'flex' : 'none';
-  if (directBox) directBox.style.display = (type === 'direct_url') ? 'flex' : 'none';
+  if (listenerBox) listenerBox.style.display = (type === 'srt_listener') ? 'flex' : 'none';
+  if (passBox) passBox.style.display = (type === 'srt_passphrase') ? 'flex' : 'none';
+  if (srtBox) srtBox.style.display = (type === 'srt_caller' || type === 'external_input') ? 'flex' : 'none';
+  if (directBox) directBox.style.display = (type === 'direct_url' || type === 'local_playback') ? 'flex' : 'none';
   if (rtmpBox) {
     rtmpBox.style.display = (type === 'rtmp_server') ? 'flex' : 'none';
     if (type === 'rtmp_server') updateRtmpDisplay('p');
   }
+  if (type === 'external_input') {
+    handleExternalProtoChange('p', document.getElementById('rf-p-ext-proto')?.value || 'srt');
+  }
+  if (type === 'direct_url') {
+    handleDirectKindChange('p', document.getElementById('rf-p-direct-kind')?.value || 'direct_url');
+  }
+  updatePushPreview('p');
 }
 
 function handleSecondarySourceTypeChange(type) {
   const srtBox = document.getElementById('rf-s-mode-srt');
   const directBox = document.getElementById('rf-s-mode-direct');
   const rtmpBox = document.getElementById('rf-s-mode-rtmp');
+  const listenerBox = document.getElementById('rf-s-mode-listener');
+  const passBox = document.getElementById('rf-s-mode-passphrase');
 
-  if (srtBox) srtBox.style.display = (type === 'srt_caller') ? 'flex' : 'none';
-  if (directBox) directBox.style.display = (type === 'direct_url') ? 'flex' : 'none';
+  if (srtBox) srtBox.style.display = (type === 'srt_caller' || type === 'external_input') ? 'flex' : 'none';
+  if (listenerBox) listenerBox.style.display = (type === 'srt_listener') ? 'flex' : 'none';
+  if (passBox) passBox.style.display = (type === 'srt_passphrase') ? 'flex' : 'none';
+  if (directBox) directBox.style.display = (type === 'direct_url' || type === 'local_playback') ? 'flex' : 'none';
   if (rtmpBox) {
     rtmpBox.style.display = (type === 'rtmp_server') ? 'flex' : 'none';
     if (type === 'rtmp_server') updateRtmpDisplay('s');
   }
+  if (type === 'external_input') {
+    handleExternalProtoChange('s', document.getElementById('rf-s-ext-proto')?.value || 'srt');
+  }
+  if (type === 'direct_url') {
+    handleDirectKindChange('s', document.getElementById('rf-s-direct-kind')?.value || 'direct_url');
+  }
+  updatePushPreview('s');
 }
 
 async function probeSecondarySource() {
@@ -4290,7 +4803,7 @@ async function probeCurrentSource() {
     type: type,
     url: document.getElementById('rf-p-url').value.trim(),
     address: document.getElementById('rf-p-addr').value.trim() || '127.0.0.1',
-    port: parseInt(document.getElementById('rf-p-port').value) || (type === 'srt_caller' ? 9000 : 12100),
+    port: parseInt(document.getElementById('rf-p-port').value) || (type === 'srt_caller' ? 9000 : 8890),
     stream_id: document.getElementById('rf-p-streamid').value.trim(),
     stream_key: document.getElementById('rf-p-rtmp-key') ? document.getElementById('rf-p-rtmp-key').value.trim() : '',
     latency: parseInt(document.getElementById('rf-p-latency').value) || 200,
@@ -4336,13 +4849,35 @@ function handleDestTypeChange(selectEl, id) {
   const srtBox = document.getElementById(`dest-fields-srt-caller-${id}`);
   const rtmpBox = document.getElementById(`dest-fields-rtmp-${id}`);
   const listenerBox = document.getElementById(`dest-fields-srt-listener-${id}`);
+  const passBox = document.getElementById(`dest-fields-srt-passphrase-${id}`);
+  const ipOnlyBox = document.getElementById(`dest-fields-ip-port-only-${id}`);
+  const tvPoolBox = document.getElementById(`dest-fields-tv-pool-${id}`);
   const localBox = document.getElementById(`dest-fields-srt-local-${id}`);
 
   if (srtBox) srtBox.style.display = (type === 'srt_caller') ? 'flex' : 'none';
   if (rtmpBox) rtmpBox.style.display = (type === 'rtmp') ? 'flex' : 'none';
   if (listenerBox) {
     listenerBox.style.display = (type === 'srt_listener') ? 'flex' : 'none';
-    if (type === 'srt_listener') updateDedicatedListenerDisplay(selectEl, id);
+    if (type === 'srt_listener') updateDestListenerPreview(id);
+  }
+  if (passBox) {
+    passBox.style.display = (type === 'srt_passphrase') ? 'flex' : 'none';
+    if (type === 'srt_passphrase') {
+      const pEl = document.getElementById(`dest-pp-pass-${id}`);
+      if (pEl && !pEl.value.trim()) pEl.value = _randomToken(20, 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789_-');
+      updateDestPassphrasePreview(id);
+    }
+  }
+  if (ipOnlyBox) {
+    ipOnlyBox.style.display = (type === 'ip_port_only') ? 'flex' : 'none';
+    if (type === 'ip_port_only') updateDestIpOnlyPreview(id);
+  }
+  if (tvPoolBox) {
+    tvPoolBox.style.display = (type === 'tv_pool') ? 'flex' : 'none';
+    if (type === 'tv_pool') {
+      populateTvPoolPortSelect(id);
+      updateDestTvPoolPreview(id);
+    }
   }
   if (localBox) {
     localBox.style.display = (type === 'srt_local') ? 'flex' : 'none';
@@ -4350,34 +4885,100 @@ function handleDestTypeChange(selectEl, id) {
   }
 }
 
+function generateDestStreamId(id) {
+  const el = document.getElementById(`dest-lis-sid-${id}`);
+  if (el) el.value = `out_${_randomToken(8, 'abcdefgh0123456789')}`;
+  updateDestListenerPreview(id);
+}
+
+function generateDestPassphrase(id, kind = 'pp') {
+  const el = document.getElementById(`dest-${kind}-pass-${id}`);
+  if (el) el.value = _randomToken(20, 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789_-');
+  if (kind === 'tv') updateDestTvPoolPreview(id);
+  else updateDestPassphrasePreview(id);
+}
+
+function updateDestListenerPreview(id) {
+  const host = SERVER_PUBLIC_IP || window.location.hostname || 'PUBLIC_HOST_NOT_CONFIGURED';
+  const sid = (document.getElementById(`dest-lis-sid-${id}`)?.value || '').trim() || 'AUTO_ON_SAVE';
+  const out = document.getElementById(`dest-lis-preview-${id}`);
+  if (out) out.textContent = `srt://${host}:8890?mode=caller&streamid=read:${sid}`;
+}
+
+function updateDestPassphrasePreview(id) {
+  const host = SERVER_PUBLIC_IP || window.location.hostname || 'PUBLIC_HOST_NOT_CONFIGURED';
+  const port = (document.getElementById(`dest-pp-port-${id}`)?.value || '').trim() || 'AUTO';
+  const pass = (document.getElementById(`dest-pp-pass-${id}`)?.value || '').trim();
+  const out = document.getElementById(`dest-pp-preview-${id}`);
+  if (out) out.textContent = pass ? `srt://${host}:${port}?mode=caller&passphrase=${pass}` : 'Click Generate to create a passphrase';
+}
+
+function updateDestIpOnlyPreview(id) {
+  const host = SERVER_PUBLIC_IP || window.location.hostname || 'PUBLIC_HOST_NOT_CONFIGURED';
+  const port = (document.getElementById(`dest-iponly-port-${id}`)?.value || '').trim() || 'AUTO';
+  const out = document.getElementById(`dest-iponly-preview-${id}`);
+  if (out) out.textContent = `srt://${host}:${port}?mode=caller`;
+}
+
+let cachedTvPoolPorts = null;
+async function loadTvPoolPorts(force = false) {
+  if (cachedTvPoolPorts && !force) return cachedTvPoolPorts;
+  try {
+    const data = await api('/api/tv-pool/ports');
+    if (data && Array.isArray(data.ports)) {
+      cachedTvPoolPorts = data.ports;
+      return cachedTvPoolPorts;
+    }
+  } catch (e) {}
+  // Fallback static non-overlapping list (13001-13020)
+  return Array.from({ length: 20 }, (_, i) => ({
+    port: 13001 + i,
+    label: `TV Pool ${String(i + 1).padStart(2, '0')}`,
+    in_use: false,
+    used_by: '',
+    route_id: ''
+  }));
+}
+
+async function populateTvPoolPortSelect(id, selectedPort = null) {
+  const sel = document.getElementById(`dest-tv-port-${id}`);
+  if (!sel) return;
+  const currentRouteId = (document.getElementById('rf-id')?.value || '').trim();
+  const prev = selectedPort || sel.value || sel.dataset.initialPort || '';
+  const ports = await loadTvPoolPorts(true);
+  sel.replaceChildren();
+  const placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.textContent = '-- Select TV Pool Port (13001–13020) --';
+  sel.appendChild(placeholder);
+  ports.forEach(item => {
+    const opt = document.createElement('option');
+    opt.value = String(item.port);
+    const ownedByThis = currentRouteId && item.route_id === currentRouteId;
+    const busy = item.in_use && !ownedByThis && String(item.port) !== String(prev);
+    opt.textContent = busy
+      ? `${item.label} — UDP ${item.port} (In use: ${item.used_by || item.route_id})`
+      : `${item.label} — UDP ${item.port} (Available)`;
+    if (busy) opt.disabled = true;
+    if (String(item.port) === String(prev)) opt.selected = true;
+    sel.appendChild(opt);
+  });
+  updateDestTvPoolPreview(id);
+}
+
+function updateDestTvPoolPreview(id) {
+  const host = SERVER_PUBLIC_IP || window.location.hostname || 'PUBLIC_HOST_NOT_CONFIGURED';
+  const port = (document.getElementById(`dest-tv-port-${id}`)?.value || '').trim() || 'FIXED_PORT';
+  const pass = (document.getElementById(`dest-tv-pass-${id}`)?.value || '').trim();
+  const out = document.getElementById(`dest-tv-preview-${id}`);
+  if (out) out.textContent = pass ? `srt://${host}:${port}?mode=caller&passphrase=${pass}` : `srt://${host}:${port}?mode=caller`;
+}
+
 function updateDedicatedListenerDisplay(inputEl, id) {
   const card = document.getElementById(`dest-card-${id}`);
   if (!card) return;
-  const portInput = card.querySelector('[name="dest_srt_listener_port"]');
-  const passInput = card.querySelector('[name="dest_srt_listener_passphrase"]');
-  const latInput = card.querySelector('[name="dest_srt_listener_latency"]');
-
-  const port = portInput ? parseInt(portInput.value) || 12105 : 12105;
-  const pass = passInput ? passInput.value.trim() : '';
-  const lat = latInput ? parseInt(latInput.value) || 200 : 200;
-
-  const portEl = card.querySelector(`.dest-listener-port-val-${id}`);
-  const urlEl = card.querySelector(`.dest-listener-url-val-${id}`);
   const badgeEl = card.querySelector(`.dest-listener-badge-${id}`);
-
-  if (portEl) portEl.textContent = port;
-
-  if (badgeEl) {
-    if (port === 12105) {
-      badgeEl.innerHTML = '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);">⚡ HUB MULTI-CLIENT (SLS TV POOL) &mdash; Multiple Simultaneous Decoders</span>';
-    } else {
-      badgeEl.innerHTML = '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);">🔒 SINGLE RECEIVER (1:1 DEDICATED) &mdash; Single Dedicated Decoder Only</span>';
-    }
-  }
-
-  let pullUrl = `srt://${SERVER_PUBLIC_IP}:${port}?mode=caller&latency=${lat * 1000}`;
-  if (pass) pullUrl += `&passphrase=${encodeURIComponent(pass)}`;
-  if (urlEl) urlEl.textContent = pullUrl;
+  if (badgeEl) badgeEl.textContent = 'Authenticated MediaMTX SRT output';
 }
 
 function updateLocalSrtDisplay(inputEl, id) {
@@ -4398,7 +4999,7 @@ function updateLocalSrtDisplay(inputEl, id) {
   const readSid = `read:${sid}`;
   if (sidEl) sidEl.textContent = readSid;
 
-  let pullUrl = `srt://${SERVER_PUBLIC_IP}:8890?streamid=${readSid}&latency=${lat * 1000}`;
+  let pullUrl = `srt://${SERVER_PUBLIC_IP || 'PUBLIC_HOST_NOT_CONFIGURED'}:8890?streamid=${readSid}&latency=${lat * 1000}`;
   if (pass) pullUrl += `&passphrase=${encodeURIComponent(pass)}`;
   if (urlEl) urlEl.textContent = pullUrl;
 }
@@ -4435,23 +5036,15 @@ function addDestinationRow(data = {}) {
   const achannels = data.audio_channel_map || 'all';
 
   let srtAddr = data.address || '';
-  let srtPort = data.port || (type === 'srt_listener' ? getNextAvailableFanoutPort(12105) : 9000);
+  let srtPort = data.port || (type === 'srt_listener' ? 8890 : 9000);
   let srtSid = data.stream_id || '';
   let srtLat = data.latency || 200;
   let srtPass = data.passphrase || '';
   let rtmpUrl = data.rtmp_url || '';
   let rtmpKey = data.stream_key || '';
 
-  if (data.url) {
-    if (data.url.startsWith('srt://') && (type === 'srt_listener' || data.url.includes('mode=listener') || data.url.includes('12105'))) {
-      try {
-        const u = new URL(data.url);
-        srtPort = u.port || 12105;
-        const lat = u.searchParams.get('latency');
-        if (lat) srtLat = Math.round(parseInt(lat) / 1000);
-        srtPass = u.searchParams.get('passphrase') || '';
-      } catch(e) {}
-    } else if (data.url.startsWith('srt://') && (type === 'srt_local' || data.url.includes('streamid=publish:'))) {
+  if (data.url && type !== 'srt_listener') {
+    if (data.url.startsWith('srt://') && (type === 'srt_local' || data.url.includes('streamid=publish:'))) {
       try {
         const u = new URL(data.url);
         let sid = u.searchParams.get('streamid') || '';
@@ -4495,22 +5088,24 @@ function addDestinationRow(data = {}) {
     <!-- Protocol Selector -->
     <div class="form-row" style="margin-bottom:12px;">
       <div class="form-group" style="flex:1;">
-        <label style="font-weight:700; color:var(--text-bright);">Protocol</label>
+        <label style="font-weight:700; color:var(--text-bright);">Output Method</label>
         <select class="form-control" name="dest_type" onchange="handleDestTypeChange(this, ${destinationCount})" style="font-weight:600;">
-          <option value="srt_caller" ${type==='srt_caller'?'selected':''}>1. SRT Caller (Push to Remote IP)</option>
-          <option value="rtmp" ${type==='rtmp'?'selected':''}>2. RTMP Push</option>
-          <option value="srt_listener" ${type==='srt_listener'?'selected':''}>3. SRT Listener / Egress Port (Port 12105 = Multi-Client SLS Hub | Other Ports = Single)</option>
-          <option value="srt_local" ${type==='srt_local'?'selected':''}>4. Direct SRT Local (Port 8890 Multi-Stream)</option>
+          <option value="srt_listener" ${type==='srt_listener'?'selected':''}>1. Output with Stream ID (Auto-Generated or Manual)</option>
+          <option value="srt_passphrase" ${type==='srt_passphrase'?'selected':''}>2. Output with Passphrase Only (Auto-Generated, No Stream ID)</option>
+          <option value="ip_port_only" ${type==='ip_port_only'?'selected':''}>3. Output IP &amp; Port Only (No Stream ID, No Passphrase)</option>
+          <option value="tv_pool" ${type==='tv_pool'?'selected':''}>4. Output as TV Pool (Fixed Assigned Port, Optional Passphrase)</option>
+          <option value="rtmp" ${type==='rtmp'?'selected':''}>5. Output to RTMP</option>
+          <option value="srt_caller" ${type==='srt_caller'?'selected':''}>6. Output to External SRT Server (Caller)</option>
+          ${type==='srt_local'?'<option value="srt_local" selected>Legacy: Direct SRT Local (Port 8890)</option>':''}
         </select>
       </div>
     </div>
 
-    <!-- 1. SRT Caller Parameters -->
+    <!-- 5. External SRT Caller Parameters -->
     <div id="dest-fields-srt-caller-${destinationCount}" class="dest-proto-fields" style="display:${type==='srt_caller'?'flex':'none'}; flex-direction:column; gap:12px; background:rgba(0,229,255,0.03); border:1px solid rgba(0,229,255,0.15); border-radius:6px; padding:12px; margin-bottom:12px;">
-      <!-- Baris 1: Kotak IP lalu kotak Port -->
       <div style="display:grid; grid-template-columns:2fr 1fr; gap:12px;">
         <div class="form-group" style="margin:0;">
-          <label>Server Address (IP / Domain)</label>
+          <label>Remote Server Address (IP / Domain)</label>
           <input type="text" class="form-control" name="dest_srt_addr" placeholder="e.g. 103.120.45.10" value="${escapeHtml(srtAddr)}">
         </div>
         <div class="form-group" style="margin:0;">
@@ -4518,25 +5113,23 @@ function addDestinationRow(data = {}) {
           <input type="number" class="form-control" name="dest_srt_port" placeholder="9000" value="${srtPort}">
         </div>
       </div>
-      <!-- Baris 2: Kotak Stream ID lalu kotak Pass -->
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
         <div class="form-group" style="margin:0;">
-          <label>Stream ID</label>
+          <label>Stream ID (Optional)</label>
           <input type="text" class="form-control" name="dest_srt_streamid" placeholder="publish:client_feed" value="${escapeHtml(srtSid)}">
         </div>
         <div class="form-group" style="margin:0;">
-          <label>Passphrase (AES)</label>
-          <input type="password" class="form-control" name="dest_srt_passphrase" placeholder="Leave empty for cleartext" value="${escapeHtml(srtPass)}">
+          <label>Passphrase (AES - Optional)</label>
+          <input type="text" class="form-control" name="dest_srt_passphrase" placeholder="Leave empty for cleartext" value="${escapeHtml(srtPass)}">
         </div>
       </div>
-      <!-- Baris 3: Kotak Latensi -->
       <div class="form-group" style="margin:0;">
         <label>Latency Buffer (ms)</label>
         <input type="number" class="form-control" name="dest_srt_latency" value="${srtLat}">
       </div>
     </div>
 
-    <!-- 2. RTMP Push Parameters -->
+    <!-- 4. RTMP Push Parameters -->
     <div id="dest-fields-rtmp-${destinationCount}" class="dest-proto-fields" style="display:${type==='rtmp'?'flex':'none'}; flex-direction:column; gap:12px; background:rgba(239,68,68,0.04); border:1px solid rgba(239,68,68,0.2); border-radius:6px; padding:12px; margin-bottom:12px;">
       <div class="form-group" style="margin:0;">
         <label>RTMP Target Server URL</label>
@@ -4551,64 +5144,91 @@ function addDestinationRow(data = {}) {
       </div>
     </div>
 
-    <!-- 3. SRT Dedicated Port (Pull Without Stream ID) -->
-    <div id="dest-fields-srt-listener-${destinationCount}" class="dest-proto-fields" style="display:${type==='srt_listener'?'flex':'none'}; flex-direction:column; gap:12px; background:rgba(168,85,247,0.04); border:1px solid rgba(168,85,247,0.25); border-radius:6px; padding:12px; margin-bottom:12px;">
-      <!-- Row 1: Port input -->
+    <!-- 1. Output with Stream ID (Auto or Manual) -->
+    <div id="dest-fields-srt-listener-${destinationCount}" class="dest-proto-fields" style="display:${type==='srt_listener'?'flex':'none'}; flex-direction:column; gap:10px; background:rgba(16,185,129,0.04); border:1px solid rgba(16,185,129,0.25); border-radius:6px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:12px;line-height:1.5;color:var(--text-dim);">
+        <b style="color:#34d399;">SRT Output Using Stream ID (Port 8890)</b><br>
+        Enter a Stream ID manually or generate one automatically for receivers pulling via MediaMTX.
+      </div>
       <div class="form-group" style="margin:0;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-          <label style="color:#c084fc; font-weight:700; margin:0;">Egress Listener Port (UDP)</label>
-          <span class="dest-listener-badge-${destinationCount}">
-            ${parseInt(type==='srt_listener' ? srtPort : (12104 + destinationCount)) === 12105 
-              ? '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(16,185,129,0.2); color:#34d399; border:1px solid rgba(16,185,129,0.4);">⚡ HUB MULTI-CLIENT (SLS TV POOL) &mdash; Multiple Simultaneous Decoders</span>' 
-              : '<span style="display:inline-block; padding:3px 8px; border-radius:4px; font-size:10.5px; font-weight:700; background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4);">🔒 SINGLE RECEIVER (1:1 DEDICATED) &mdash; Single Dedicated Decoder Only</span>'}
-          </span>
+        <label>Stream ID (Manual or Auto-Generated)</label>
+        <div style="display:flex; gap:6px;">
+          <input type="text" class="form-control" name="dest_lis_streamid" id="dest-lis-sid-${destinationCount}" placeholder="e.g. out_program_1" value="${escapeHtml(srtSid)}" style="font-family:'JetBrains Mono';" oninput="updateDestListenerPreview(${destinationCount})">
+          <button type="button" class="btn-icon" style="color:#34d399; border-color:rgba(16,185,129,0.35); white-space:nowrap;" onclick="generateDestStreamId(${destinationCount})">Generate</button>
         </div>
-        <input type="number" class="form-control" name="dest_srt_listener_port" placeholder="12105" value="${type==='srt_listener' ? srtPort : (12104 + destinationCount)}" oninput="updateDedicatedListenerDisplay(this, ${destinationCount})">
-        
-        <!-- Port Selection Guide: SLS vs Single -->
-        <div style="margin-top:8px; padding:10px 12px; background:rgba(0,0,0,0.4); border-radius:6px; border:1px solid rgba(192,132,252,0.2); font-size:11.5px; line-height:1.6;">
-          <div style="color:#e2e8f0; font-weight:700; margin-bottom:4px; display:flex; align-items:center; gap:6px;">
-            <span>📋 PORT SELECTION GUIDE (PULL WITHOUT STREAM ID):</span>
-          </div>
-          <div style="margin-bottom:6px;">
-            <b style="color:#34d399;">• Port 12105 (SLS Hub Multi-Client TV Pool):</b>
-            <span style="color:var(--text-dim);"> Powered by SRT Live Server (SLS). <b>Dozens of decoders / TV stations can pull simultaneously</b> without a Stream ID. Ideal for public TV pooling.</span>
-          </div>
-          <div>
-            <b style="color:#fbbf24;">• Port 12106, 12107, etc. (Single Dedicated 1:1):</b>
-            <span style="color:var(--text-dim);"> Isolated point-to-point listener. <b>Only 1 dedicated decoder</b> on this port (a second decoder will be rejected if it connects to the same port).</span>
+      </div>
+      <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(16,185,129,0.3); border-radius:6px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-family:'JetBrains Mono'; font-size:11px;">
+        <span id="dest-lis-preview-${destinationCount}" style="color:#34d399; word-break:break-all;">srt://${SERVER_PUBLIC_IP || 'PUBLIC_HOST_NOT_CONFIGURED'}:8890?mode=caller&amp;streamid=read:${escapeHtml(srtSid || 'AUTO_ON_SAVE')}</span>
+        <button type="button" class="btn-icon" style="font-size:10.5px; padding:2px 8px; white-space:nowrap;" onclick="copyToClipboard(document.getElementById('dest-lis-preview-${destinationCount}').textContent)">Copy</button>
+      </div>
+    </div>
+
+    <!-- 2. Output with Passphrase Only (Auto-Generated, No Stream ID) -->
+    <div id="dest-fields-srt-passphrase-${destinationCount}" class="dest-proto-fields" style="display:${type==='srt_passphrase'?'flex':'none'}; flex-direction:column; gap:10px; background:rgba(56,189,248,0.04); border:1px solid rgba(56,189,248,0.25); border-radius:6px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:12px;line-height:1.5;color:var(--text-dim);">
+        <b style="color:#38bdf8;">SRT Output Using Passphrase Only (No Stream ID)</b><br>
+        Ideal for decoders/receivers that do not support Stream ID. Automatically reserves a dedicated read UDP port with full <b>Multitrack Audio</b> passthrough.
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 2fr; gap:12px;">
+        <div class="form-group" style="margin:0;">
+          <label>UDP Port (Optional / Auto)</label>
+          <input type="number" class="form-control" name="dest_pp_port" id="dest-pp-port-${destinationCount}" placeholder="Auto (11001+)" value="${type==='srt_passphrase'&&data.port?data.port:''}" oninput="updateDestPassphrasePreview(${destinationCount})">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>Passphrase (AES-128, Auto-Generated)</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" class="form-control" name="dest_pp_passphrase" id="dest-pp-pass-${destinationCount}" placeholder="Auto-generated passphrase" value="${type==='srt_passphrase'?escapeHtml(srtPass):''}" style="font-family:'JetBrains Mono';" oninput="updateDestPassphrasePreview(${destinationCount})">
+            <button type="button" class="btn-icon" style="color:#38bdf8; border-color:rgba(56,189,248,0.35); white-space:nowrap;" onclick="generateDestPassphrase(${destinationCount}, 'pp')">Generate</button>
           </div>
         </div>
       </div>
+      <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(56,189,248,0.3); border-radius:6px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-family:'JetBrains Mono'; font-size:11px;">
+        <span id="dest-pp-preview-${destinationCount}" style="color:#38bdf8; word-break:break-all;">srt://${SERVER_PUBLIC_IP || 'PUBLIC_HOST_NOT_CONFIGURED'}:${type==='srt_passphrase'&&data.port?data.port:'AUTO'}?mode=caller&amp;passphrase=${escapeHtml(type==='srt_passphrase'?srtPass:'AUTO_ON_SAVE')}</span>
+        <button type="button" class="btn-icon" style="font-size:10.5px; padding:2px 8px; white-space:nowrap;" onclick="copyToClipboard(document.getElementById('dest-pp-preview-${destinationCount}').textContent)">Copy</button>
+      </div>
+    </div>
 
-      <!-- Row 2: Passphrase and Latency -->
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+    <!-- 3. Output IP & Port Only (No Stream ID, No Passphrase) -->
+    <div id="dest-fields-ip-port-only-${destinationCount}" class="dest-proto-fields" style="display:${type==='ip_port_only'?'flex':'none'}; flex-direction:column; gap:10px; background:rgba(148,163,184,0.06); border:1px solid rgba(148,163,184,0.3); border-radius:6px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:12px;line-height:1.5;color:var(--text-dim);">
+        <b style="color:#e2e8f0;">SRT Output — IP &amp; Port Only (No Stream ID, No Passphrase)</b><br>
+        Cleartext SRT listener for legacy hardware decoders that only accept Server IP + UDP Port. Preserves full <b>Multitrack Audio</b> passthrough.
+      </div>
+      <div class="form-group" style="margin:0;">
+        <label>UDP Port (Optional / Auto)</label>
+        <input type="number" class="form-control" name="dest_iponly_port" id="dest-iponly-port-${destinationCount}" placeholder="Auto (11001+)" value="${type==='ip_port_only'&&data.port?data.port:''}" oninput="updateDestIpOnlyPreview(${destinationCount})">
+      </div>
+      <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(148,163,184,0.35); border-radius:6px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-family:'JetBrains Mono'; font-size:11px;">
+        <span id="dest-iponly-preview-${destinationCount}" style="color:#e2e8f0; word-break:break-all;">srt://${SERVER_PUBLIC_IP || 'PUBLIC_HOST_NOT_CONFIGURED'}:${type==='ip_port_only'&&data.port?data.port:'AUTO'}?mode=caller</span>
+        <button type="button" class="btn-icon" style="font-size:10.5px; padding:2px 8px; white-space:nowrap;" onclick="copyToClipboard(document.getElementById('dest-iponly-preview-${destinationCount}').textContent)">Copy</button>
+      </div>
+    </div>
+
+    <!-- 4. Output as TV Pool (Fixed Assigned Port) -->
+    <div id="dest-fields-tv-pool-${destinationCount}" class="dest-proto-fields" style="display:${type==='tv_pool'?'flex':'none'}; flex-direction:column; gap:10px; background:rgba(245,158,11,0.04); border:1px solid rgba(245,158,11,0.28); border-radius:6px; padding:12px; margin-bottom:12px;">
+      <div style="font-size:12px;line-height:1.5;color:var(--text-dim);">
+        <b style="color:#fcd34d;">TV Pool Output (Fixed Assigned UDP Port)</b><br>
+        Binds this output to a fixed TV Pool UDP port with auto-generated passphrase and full <b>Multitrack Audio</b> passthrough.
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 2fr; gap:12px;">
         <div class="form-group" style="margin:0;">
-          <label>Passphrase (AES - Optional)</label>
-          <input type="password" class="form-control" name="dest_srt_listener_passphrase" placeholder="Leave empty for cleartext" value="${escapeHtml(srtPass)}" oninput="updateDedicatedListenerDisplay(this, ${destinationCount})">
+          <label>Assigned TV Pool Port (Dedicated 13001–13020)</label>
+          <select class="form-control" name="dest_tv_port" id="dest-tv-port-${destinationCount}" data-initial-port="${type==='tv_pool'&&data.port?data.port:''}" onchange="updateDestTvPoolPreview(${destinationCount})">
+            <option value="${type==='tv_pool'&&data.port?data.port:''}">${type==='tv_pool'&&data.port?`TV Pool — UDP ${data.port}`:'Loading TV Pool ports...'}</option>
+          </select>
         </div>
         <div class="form-group" style="margin:0;">
-          <label>Latency Buffer (ms)</label>
-          <input type="number" class="form-control" name="dest_srt_listener_latency" value="${srtLat}" oninput="updateDedicatedListenerDisplay(this, ${destinationCount})">
+          <label>Passphrase (AES-128, Optional — leave empty for IP &amp; Port only)</label>
+          <div style="display:flex; gap:6px;">
+            <input type="text" class="form-control" name="dest_tv_passphrase" id="dest-tv-pass-${destinationCount}" placeholder="Leave empty for no passphrase" value="${type==='tv_pool'?escapeHtml(srtPass):''}" style="font-family:'JetBrains Mono';" oninput="updateDestTvPoolPreview(${destinationCount})">
+            <button type="button" class="btn-icon" style="color:#fcd34d; border-color:rgba(245,158,11,0.35); white-space:nowrap;" onclick="generateDestPassphrase(${destinationCount}, 'tv')">Generate</button>
+            <button type="button" class="btn-icon" style="white-space:nowrap;" onclick="document.getElementById('dest-tv-pass-${destinationCount}').value=''; updateDestTvPoolPreview(${destinationCount});">Clear</button>
+          </div>
         </div>
       </div>
-
-      <!-- Receiver Pull Box -->
-      <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(168,85,247,0.3); border-radius:6px; padding:10px 12px; font-size:11.5px; font-family:'JetBrains Mono', monospace; line-height:1.7;">
-        <div style="color:#c084fc; font-weight:700; margin-bottom:6px; text-transform:uppercase; letter-spacing:0.5px;">Receiver Pull Parameters (No Stream ID Required):</div>
-        <div style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:6px 14px; margin-bottom:8px;">
-          <div><span style="color:var(--text-dim);">Server IP:</span> <b style="color:#fff;">${SERVER_PUBLIC_IP}</b></div>
-          <div><span style="color:var(--text-dim);">Port:</span> <b class="dest-listener-port-val-${destinationCount}" style="color:#c084fc;">${type==='srt_listener' ? srtPort : (12104 + destinationCount)}</b></div>
-          <div><span style="color:var(--text-dim);">Mode:</span> <b style="color:#fff;">Caller</b></div>
-          <div><span style="color:var(--text-dim);">Stream ID:</span> <b style="color:var(--text-dim);">(None Required)</b></div>
-        </div>
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; background:rgba(0,0,0,0.5); padding:6px 10px; border-radius:4px; border:1px solid rgba(255,255,255,0.07);">
-          <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1;">
-            <span style="color:var(--text-dim);">Pull URL: </span>
-            <span class="dest-listener-url-val-${destinationCount}" style="color:#c084fc;">srt://${SERVER_PUBLIC_IP}:${type==='srt_listener' ? srtPort : (12104 + destinationCount)}?mode=caller&amp;latency=${srtLat * 1000}</span>
-          </div>
-          <button type="button" class="btn-icon" style="font-size:10.5px; padding:3px 8px; white-space:nowrap;" onclick="copyToClipboard(this.previousElementSibling.querySelector('.dest-listener-url-val-${destinationCount}').textContent)">Copy URL</button>
-        </div>
+      <div style="background:rgba(0,0,0,0.35); border:1px dashed rgba(245,158,11,0.3); border-radius:6px; padding:8px 10px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-family:'JetBrains Mono'; font-size:11px;">
+        <span id="dest-tv-preview-${destinationCount}" style="color:#fcd34d; word-break:break-all;">srt://${SERVER_PUBLIC_IP || 'PUBLIC_HOST_NOT_CONFIGURED'}:${type==='tv_pool'&&data.port?data.port:'FIXED_PORT'}?mode=caller&amp;passphrase=${escapeHtml(type==='tv_pool'?srtPass:'AUTO_ON_SAVE')}</span>
+        <button type="button" class="btn-icon" style="font-size:10.5px; padding:2px 8px; white-space:nowrap;" onclick="copyToClipboard(document.getElementById('dest-tv-preview-${destinationCount}').textContent)">Copy</button>
       </div>
     </div>
 
@@ -4682,19 +5302,22 @@ function addDestinationRow(data = {}) {
           </div>
         </div>
 
-        <!-- Audio Channel Selection & Mapping -->
+        <!-- Audio Routing / Multitrack Selection -->
         <div class="form-group" style="margin:0;">
-          <label style="color:#a78bfa; font-weight:700;">Audio Channel Selection</label>
+          <label style="color:#a78bfa; font-weight:700;">Audio Routing / Multitrack Selection</label>
           <select class="form-control" name="dest_achannel_map">
-            <option value="all" ${achannels==='all'?'selected':''}>All Channels (Passthrough)</option>
-            <option value="ch1_ch2" ${achannels==='ch1_ch2'?'selected':''}>Channel 1 &amp; 2</option>
-            <option value="ch3_ch4" ${achannels==='ch3_ch4'?'selected':''}>Channel 3 &amp; 4</option>
-            <option value="ch5_ch6" ${achannels==='ch5_ch6'?'selected':''}>Channel 5 &amp; 6</option>
-            <option value="ch7_ch8" ${achannels==='ch7_ch8'?'selected':''}>Channel 7 &amp; 8</option>
-            <option value="ch1_mono" ${achannels==='ch1_mono'?'selected':''}>Channel 1 Only</option>
-            <option value="ch2_mono" ${achannels==='ch2_mono'?'selected':''}>Channel 2 Only</option>
-            <option value="ch3_mono" ${achannels==='ch3_mono'?'selected':''}>Channel 3 Only</option>
-            <option value="ch4_mono" ${achannels==='ch4_mono'?'selected':''}>Channel 4 Only</option>
+            <option value="all" ${achannels==='all'?'selected':''}>All Tracks / Multitrack Passthrough (PGM + M&amp;E + Commentary)</option>
+            <option value="track_1" ${achannels==='track_1'?'selected':''}>Track 1 Only (Program Stereo — PGM)</option>
+            <option value="track_2" ${achannels==='track_2'?'selected':''}>Track 2 Only (Clean Feed / M&amp;E)</option>
+            <option value="track_3" ${achannels==='track_3'?'selected':''}>Track 3 Only (Commentary / Alt Language)</option>
+            <option value="ch1_ch2" ${achannels==='ch1_ch2'?'selected':''}>Ch 1–2 (Stereo Pair 1 — PGM L/R)</option>
+            <option value="ch3_ch4" ${achannels==='ch3_ch4'?'selected':''}>Ch 3–4 (Stereo Pair 2 — Clean / M&amp;E)</option>
+            <option value="ch5_ch6" ${achannels==='ch5_ch6'?'selected':''}>Ch 5–6 (Stereo Pair 3 — Commentary)</option>
+            <option value="ch7_ch8" ${achannels==='ch7_ch8'?'selected':''}>Ch 7–8 (Stereo Pair 4 — Aux / IFB)</option>
+            <option value="ch1_mono" ${achannels==='ch1_mono'?'selected':''}>Ch 1 Only (Mono Mix)</option>
+            <option value="ch2_mono" ${achannels==='ch2_mono'?'selected':''}>Ch 2 Only (Mono Mix)</option>
+            <option value="ch3_mono" ${achannels==='ch3_mono'?'selected':''}>Ch 3 Only (Mono Mix)</option>
+            <option value="ch4_mono" ${achannels==='ch4_mono'?'selected':''}>Ch 4 Only (Mono Mix)</option>
           </select>
         </div>
 
@@ -4705,6 +5328,8 @@ function addDestinationRow(data = {}) {
   updateDestinationsEmptyState();
   if (type === 'srt_local') {
     updateLocalSrtDisplay(null, destinationCount);
+  } else if (type === 'tv_pool') {
+    populateTvPoolPortSelect(destinationCount, data.port || '');
   }
 }
 
@@ -4745,18 +5370,29 @@ async function handleRouteFormSubmit(e) {
         url = `srt://${srtAddr}:${srtPort}?${qs}`;
       }
     } else if (type === 'srt_listener') {
-      srtPort = parseInt(row.querySelector('[name="dest_srt_listener_port"]') ? row.querySelector('[name="dest_srt_listener_port"]').value : 12105) || 12105;
-      srtLat = parseInt(row.querySelector('[name="dest_srt_listener_latency"]') ? row.querySelector('[name="dest_srt_listener_latency"]').value : 200) || 200;
-      srtPass = (row.querySelector('[name="dest_srt_listener_passphrase"]') ? row.querySelector('[name="dest_srt_listener_passphrase"]').value : '').trim();
-
-      if (srtPort === 12105) {
-        // SLS Multi-Client Hub ingest URL
-        url = `srt://127.0.0.1:12105?mode=caller&latency=${srtLat * 1000}&streamid=uplive/live/stream&pkt_size=1316`;
-      } else {
-        let qs = `mode=listener&latency=${srtLat * 1000}`;
-        if (srtPass) qs += `&passphrase=${encodeURIComponent(srtPass)}`;
-        url = `srt://0.0.0.0:${srtPort}?${qs}`;
-      }
+      srtSid = (row.querySelector('[name="dest_lis_streamid"]') ? row.querySelector('[name="dest_lis_streamid"]').value : '').trim();
+      srtPort = 8890;
+      srtLat = 200;
+      srtPass = '';
+      url = '';
+    } else if (type === 'srt_passphrase') {
+      srtPort = parseInt(row.querySelector('[name="dest_pp_port"]') ? row.querySelector('[name="dest_pp_port"]').value : 0) || 0;
+      srtPass = (row.querySelector('[name="dest_pp_passphrase"]') ? row.querySelector('[name="dest_pp_passphrase"]').value : '').trim();
+      srtSid = '';
+      srtLat = 200;
+      url = '';
+    } else if (type === 'ip_port_only') {
+      srtPort = parseInt(row.querySelector('[name="dest_iponly_port"]') ? row.querySelector('[name="dest_iponly_port"]').value : 0) || 0;
+      srtPass = '';
+      srtSid = '';
+      srtLat = 200;
+      url = '';
+    } else if (type === 'tv_pool') {
+      srtPort = parseInt(row.querySelector('[name="dest_tv_port"]') ? row.querySelector('[name="dest_tv_port"]').value : 0) || 0;
+      srtPass = (row.querySelector('[name="dest_tv_passphrase"]') ? row.querySelector('[name="dest_tv_passphrase"]').value : '').trim();
+      srtSid = '';
+      srtLat = 200;
+      url = '';
     } else if (type === 'rtmp') {
       rtmpUrl = (row.querySelector('[name="dest_rtmp_url"]') ? row.querySelector('[name="dest_rtmp_url"]').value : '').trim();
       streamKey = (row.querySelector('[name="dest_stream_key"]') ? row.querySelector('[name="dest_stream_key"]').value : '').trim();
@@ -4782,14 +5418,14 @@ async function handleRouteFormSubmit(e) {
     const abitrate = row.querySelector('[name="dest_abitrate"]') ? parseInt(row.querySelector('[name="dest_abitrate"]').value) || 192 : 192;
     const achannelMap = row.querySelector('[name="dest_achannel_map"]') ? row.querySelector('[name="dest_achannel_map"]').value : 'all';
 
-    if (url) {
+    if (url || type === 'srt_listener' || type === 'srt_passphrase' || type === 'ip_port_only' || type === 'tv_pool') {
       destinations.push({
         label: label || `Output ${destinations.length + 1}`,
         type,
         url,
-        address: (type === 'srt_local') ? '127.0.0.1' : (type === 'srt_listener' ? '0.0.0.0' : srtAddr),
-        port: (type === 'srt_local') ? 8890 : srtPort,
-        stream_id: (type === 'srt_listener') ? '' : srtSid,
+        address: (type === 'srt_local' || type === 'srt_listener' || type === 'srt_passphrase' || type === 'ip_port_only' || type === 'tv_pool') ? '127.0.0.1' : srtAddr,
+        port: (type === 'srt_local' || type === 'srt_listener') ? 8890 : srtPort,
+        stream_id: srtSid,
         latency: srtLat,
         passphrase: srtPass,
         rtmp_url: rtmpUrl,
@@ -4805,78 +5441,91 @@ async function handleRouteFormSubmit(e) {
     }
   });
 
-  const pType = document.getElementById('rf-p-type').value;
-  let pUrl = document.getElementById('rf-p-url').value.trim();
-  const pAddr = document.getElementById('rf-p-addr').value.trim() || '127.0.0.1';
-  const pPort = parseInt(document.getElementById('rf-p-port').value) || (pType === 'srt_caller' ? 9000 : 12100);
-  const pStreamId = document.getElementById('rf-p-streamid').value.trim();
-  const pLatency = parseInt(document.getElementById('rf-p-latency').value) || 200;
-  const pPass = document.getElementById('rf-p-passphrase').value.trim();
-  const pRtmpKey = document.getElementById('rf-p-rtmp-key') ? document.getElementById('rf-p-rtmp-key').value.trim() : '';
+  const collectSource = (prefix, fallbackSid) => {
+    const rawType = document.getElementById(`rf-${prefix}-type`).value;
+    let type = rawType;
+    let url = (document.getElementById(`rf-${prefix}-url`)?.value || '').trim();
+    const addr = (document.getElementById(`rf-${prefix}-addr`)?.value || '').trim() || '127.0.0.1';
+    let port = parseInt(document.getElementById(`rf-${prefix}-port`)?.value) || 8890;
+    let streamId = (document.getElementById(`rf-${prefix}-streamid`)?.value || '').trim();
+    const latency = parseInt(document.getElementById(`rf-${prefix}-latency`)?.value) || 200;
+    let passphrase = (document.getElementById(`rf-${prefix}-passphrase`)?.value || '').trim();
+    const rtmpKey = (document.getElementById(`rf-${prefix}-rtmp-key`)?.value || '').trim();
+    const extProto = document.getElementById(`rf-${prefix}-ext-proto`)?.value || 'srt';
 
-  if (pType === 'rtmp_server') {
-    pUrl = `rtmp://127.0.0.1:1935/live/${pRtmpKey || pStreamId || 'live'}`;
-  } else if (pType === 'srt_caller') {
-    let effectiveStreamId = pStreamId;
-    if ((pAddr === '127.0.0.1' || pAddr === 'localhost') && pPort === 8890) {
-      if (effectiveStreamId && !effectiveStreamId.startsWith('read:') && !effectiveStreamId.startsWith('publish:')) {
-        effectiveStreamId = 'read:' + effectiveStreamId;
+    if (rawType === 'srt_listener') {
+      streamId = (document.getElementById(`rf-${prefix}-lis-streamid`)?.value || streamId).trim() || fallbackSid;
+      passphrase = (document.getElementById(`rf-${prefix}-lis-passphrase`)?.value || passphrase).trim();
+      port = 8890;
+    } else if (rawType === 'srt_passphrase') {
+      const ppPort = parseInt(document.getElementById(`rf-${prefix}-pp-port`)?.value || '');
+      port = ppPort > 0 ? ppPort : 0;
+      streamId = '';
+      passphrase = (document.getElementById(`rf-${prefix}-pp-passphrase`)?.value || passphrase).trim();
+    } else if (rawType === 'external_input') {
+      if (extProto === 'rtmp' || extProto === 'hls') {
+        url = (document.getElementById(`rf-${prefix}-ext-url`)?.value || url).trim();
+      } else {
+        port = parseInt(document.getElementById(`rf-${prefix}-port`)?.value) || 9000;
+        let effectiveSid = streamId;
+        if ((addr === '127.0.0.1' || addr === 'localhost') && port === 8890 && effectiveSid && !effectiveSid.startsWith('read:') && !effectiveSid.startsWith('publish:')) {
+          effectiveSid = 'read:' + effectiveSid;
+        }
+        let qs = `mode=caller&latency=${latency * 1000}`;
+        if (effectiveSid) qs += `&streamid=${effectiveSid}`;
+        if (passphrase) qs += `&passphrase=${encodeURIComponent(passphrase)}`;
+        url = `srt://${addr}:${port}?${qs}`;
       }
-    }
-    let qs = `mode=caller&latency=${pLatency * 1000}`;
-    if (effectiveStreamId) qs += `&streamid=${effectiveStreamId}`;
-    if (pPass) qs += `&passphrase=${encodeURIComponent(pPass)}`;
-    pUrl = `srt://${pAddr}:${pPort}?${qs}`;
-  }
-
-  const sType = document.getElementById('rf-s-type').value;
-  let sUrl = document.getElementById('rf-s-url').value.trim();
-  const sAddr = document.getElementById('rf-s-addr').value.trim() || '127.0.0.1';
-  const sPort = parseInt(document.getElementById('rf-s-port').value) || (sType === 'srt_caller' ? 9000 : 12101);
-  const sStreamId = document.getElementById('rf-s-streamid').value.trim();
-  const sLatency = parseInt(document.getElementById('rf-s-latency').value) || 200;
-  const sPass = document.getElementById('rf-s-passphrase').value.trim();
-  const sRtmpKey = document.getElementById('rf-s-rtmp-key') ? document.getElementById('rf-s-rtmp-key').value.trim() : '';
-
-  if (sType === 'rtmp_server') {
-    sUrl = `rtmp://127.0.0.1:1935/live/${sRtmpKey || sStreamId || 'backup'}`;
-  } else if (sType === 'srt_caller') {
-    let effectiveStreamId = sStreamId;
-    if ((sAddr === '127.0.0.1' || sAddr === 'localhost') && sPort === 8890) {
-      if (effectiveStreamId && !effectiveStreamId.startsWith('read:') && !effectiveStreamId.startsWith('publish:')) {
-        effectiveStreamId = 'read:' + effectiveStreamId;
+    } else if (rawType === 'direct_url') {
+      const kind = document.getElementById(`rf-${prefix}-direct-kind`)?.value || 'direct_url';
+      if (kind === 'local_playback') {
+        type = 'local_playback';
+        const localPath = (document.getElementById(`rf-${prefix}-local-path`)?.value || '').trim();
+        streamId = localPath;
+        url = localPath;
       }
+    } else if (rawType === 'rtmp_server') {
+      url = `rtmp://127.0.0.1:1935/live/${rtmpKey || streamId || fallbackSid}`;
+    } else if (rawType === 'srt_caller') {
+      port = parseInt(document.getElementById(`rf-${prefix}-port`)?.value) || 9000;
+      let effectiveSid = streamId;
+      if ((addr === '127.0.0.1' || addr === 'localhost') && port === 8890 && effectiveSid && !effectiveSid.startsWith('read:') && !effectiveSid.startsWith('publish:')) {
+        effectiveSid = 'read:' + effectiveSid;
+      }
+      let qs = `mode=caller&latency=${latency * 1000}`;
+      if (effectiveSid) qs += `&streamid=${effectiveSid}`;
+      if (passphrase) qs += `&passphrase=${encodeURIComponent(passphrase)}`;
+      url = `srt://${addr}:${port}?${qs}`;
     }
-    let qs = `mode=caller&latency=${sLatency * 1000}`;
-    if (effectiveStreamId) qs += `&streamid=${effectiveStreamId}`;
-    if (sPass) qs += `&passphrase=${encodeURIComponent(sPass)}`;
-    sUrl = `srt://${sAddr}:${sPort}?${qs}`;
-  }
+
+    return {
+      type,
+      external_protocol: extProto,
+      url,
+      address: addr,
+      port,
+      stream_id: streamId,
+      stream_key: rtmpKey,
+      latency,
+      passphrase,
+      ...(prefix === 'p' ? {
+        audio_mode: document.getElementById('rf-p-audio-mode')?.value || 'multitrack',
+        audio_tracks: document.getElementById('rf-p-audio-tracks')?.value || 'auto'
+      } : {})
+    };
+  };
+
+  const primarySource = collectSource('p', 'live');
+  const secondarySource = {
+    enabled: document.getElementById('rf-s-enabled').checked,
+    ...collectSource('s', 'backup')
+  };
 
   const payload = {
     name: document.getElementById('rf-name').value.trim(),
     failover_policy: document.getElementById('rf-policy').value,
-    primary_source: {
-      type: pType,
-      url: pUrl,
-      address: pAddr,
-      port: pPort,
-      stream_id: pStreamId,
-      stream_key: pRtmpKey,
-      latency: pLatency,
-      passphrase: pPass
-    },
-    secondary_source: {
-      enabled: document.getElementById('rf-s-enabled').checked,
-      type: sType,
-      url: sUrl,
-      address: sAddr,
-      port: sPort,
-      stream_id: sStreamId,
-      stream_key: sRtmpKey,
-      latency: sLatency,
-      passphrase: sPass
-    },
+    primary_source: primarySource,
+    secondary_source: secondarySource,
     destinations: destinations
   };
 
@@ -4946,11 +5595,312 @@ async function clearAllEvents() {
 function switchTab(tab) {
   document.querySelectorAll('.sidebar .nav-item').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.bottom-nav-item').forEach(el => el.classList.remove('active'));
-  ['overview','routes','events'].forEach(name => { const view = document.getElementById('view-' + name); if (view) view.style.display = 'none'; });
+  ['overview','routes','ports','events','access'].forEach(name => { const view = document.getElementById('view-' + name); if (view) view.style.display = 'none'; });
   const side = document.getElementById('side-' + tab); if (side) side.classList.add('active');
   const bottom = document.getElementById('bnav-' + tab); if (bottom) bottom.classList.add('active');
   const target = document.getElementById('view-' + tab); if (target) target.style.display = 'block';
   if (tab === 'events') fetchEvents();
+  if (tab === 'access') { loadStreamingClients(); loadClientRouteOptions(); loadSrtGatewayEndpoints(); loadUniversalDevices(); }
+  if (tab === 'ports') { loadClientRouteOptions(); loadPortManager(); loadRemoteProdPorts(); }
+}
+
+function gatewayEscape(value) {
+  return String(value == null ? '' : value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+
+let latestRemoteProdEndpoints = [];
+
+function refreshRemoteProdTargets() {
+  const dir = document.getElementById('rp-direction')?.value || 'in';
+  const sel = document.getElementById('rp-target');
+  const portInput = document.getElementById('rp-port');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.replaceChildren();
+  if (dir === 'in') {
+    if (portInput) { portInput.min = 12001; portInput.max = 12100; portInput.placeholder = 'Auto (12001–12100)'; }
+    const opt = document.createElement('option');
+    opt.value = '';
+    opt.textContent = 'Standalone Ingest (rp_in_<port>)';
+    sel.appendChild(opt);
+  } else {
+    if (portInput) { portInput.min = 12101; portInput.max = 12200; portInput.placeholder = 'Auto (12101–12200)'; }
+    latestRemoteProdEndpoints.filter(e => e.rp_direction === 'in').forEach(e => {
+      const opt = document.createElement('option');
+      opt.value = e.media_path;
+      opt.textContent = `Input: ${e.name} (UDP ${e.port} · ${e.media_path})`;
+      sel.appendChild(opt);
+    });
+  }
+  (window.currentRoutes || []).forEach(r => {
+    const opt = document.createElement('option');
+    opt.value = r.id;
+    opt.textContent = `Route: ${r.name || r.id}`;
+    sel.appendChild(opt);
+  });
+  if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+}
+
+async function revealRemoteProdPass(ep, targetEl, btnEl) {
+  if (targetEl.dataset.shown === '1') {
+    targetEl.style.display = 'none';
+    targetEl.dataset.shown = '0';
+    targetEl.replaceChildren();
+    if (btnEl) btnEl.textContent = 'Show Pass & URL';
+    return;
+  }
+  try {
+    const data = await api(`/api/remote-prod/ports/${encodeURIComponent(ep.id)}/passphrase`);
+    const pass = data.passphrase || '';
+    const host = SERVER_PUBLIC_IP || window.location.hostname || '127.0.0.1';
+    const srtUrl = `srt://${host}:${ep.port}?mode=caller&passphrase=${encodeURIComponent(pass)}`;
+    targetEl.replaceChildren();
+    const row1 = document.createElement('div');
+    row1.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px';
+    row1.innerHTML = `<span style="color:var(--muted)">Passphrase:</span><code style="color:#34d399;user-select:all">${gatewayEscape(pass)}</code>`;
+    const cp1 = document.createElement('button'); cp1.type = 'button'; cp1.className = 'btn-mini'; cp1.textContent = 'Copy Pass';
+    cp1.onclick = async () => { try { await navigator.clipboard.writeText(pass); cp1.textContent = 'Copied'; setTimeout(() => { cp1.textContent = 'Copy Pass'; }, 1500); } catch (e) { prompt('Copy Passphrase:', pass); } };
+    row1.appendChild(cp1);
+
+    const row2 = document.createElement('div');
+    row2.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
+    row2.innerHTML = `<span style="color:var(--muted)">SRT URL:</span><code style="color:#38bdf8;word-break:break-all;user-select:all">${gatewayEscape(srtUrl)}</code>`;
+    const cp2 = document.createElement('button'); cp2.type = 'button'; cp2.className = 'btn-mini'; cp2.textContent = 'Copy URL';
+    cp2.onclick = async () => { try { await navigator.clipboard.writeText(srtUrl); cp2.textContent = 'Copied'; setTimeout(() => { cp2.textContent = 'Copy URL'; }, 1500); } catch (e) { prompt('Copy SRT URL:', srtUrl); } };
+    row2.appendChild(cp2);
+
+    targetEl.append(row1, row2);
+    targetEl.style.display = 'block';
+    targetEl.dataset.shown = '1';
+    if (btnEl) btnEl.textContent = 'Hide Pass';
+  } catch (err) { alert(err.message || 'Could not load passphrase.'); }
+}
+
+async function copyRemoteProdParams(ep, btnEl) {
+  try {
+    const data = await api(`/api/remote-prod/ports/${encodeURIComponent(ep.id)}/passphrase`);
+    const pass = data.passphrase || '';
+    const host = SERVER_PUBLIC_IP || window.location.hostname || '127.0.0.1';
+    const srtUrl = `srt://${host}:${ep.port}?mode=caller&passphrase=${encodeURIComponent(pass)}`;
+    const text = [
+      `Name: ${ep.name}`,
+      `Server: ${host}`,
+      `Port: ${ep.port} / UDP`,
+      `Mode: caller`,
+      `Direction: ${String(ep.rp_direction || '').toUpperCase()}`,
+      `Media Path: ${ep.media_path}`,
+      `Internal RTMP: ${ep.internal_rtmp_url}`,
+      `Internal RTSP: ${ep.internal_rtsp_url}`,
+      `SRT Passphrase: ${pass}`,
+      `SRT URL: ${srtUrl}`
+    ].join('\n');
+    try { await navigator.clipboard.writeText(text); if (btnEl) { const o = btnEl.textContent; btnEl.textContent = 'Copied!'; setTimeout(() => { btnEl.textContent = o; }, 1500); } }
+    catch (e) { prompt('Copy Remote Production Params:', text); }
+  } catch (err) { alert(err.message || 'Could not copy parameters.'); }
+}
+
+async function loadRemoteProdPorts() {
+  const list = document.getElementById('rp-port-list');
+  if (!list) return;
+  try {
+    const data = await api('/api/remote-prod/ports');
+    const rIn = data.ranges?.in || {};
+    const rOut = data.ranges?.out || {};
+    const inRangeEl = document.getElementById('rp-in-range');
+    const outRangeEl = document.getElementById('rp-out-range');
+    const inUseEl = document.getElementById('rp-in-usage');
+    const outUseEl = document.getElementById('rp-out-usage');
+    if (inRangeEl) inRangeEl.textContent = `${rIn.min || 12001} – ${rIn.max || 12100} / UDP`;
+    if (outRangeEl) outRangeEl.textContent = `${rOut.min || 12101} – ${rOut.max || 12200} / UDP`;
+    if (inUseEl) inUseEl.textContent = `${rIn.available ?? 100} free · ${rIn.used ?? 0} allocated of ${rIn.capacity ?? 100}`;
+    if (outUseEl) outUseEl.textContent = `${rOut.available ?? 100} free · ${rOut.used ?? 0} allocated of ${rOut.capacity ?? 100}`;
+
+    latestRemoteProdEndpoints = Array.isArray(data.endpoints) ? data.endpoints : [];
+    refreshRemoteProdTargets();
+
+    list.replaceChildren();
+    if (!latestRemoteProdEndpoints.length) {
+      list.textContent = 'Belum ada port Remote Production yang di-reserve.';
+      return;
+    }
+
+    const renderEpRow = (ep) => {
+      const row = document.createElement('div');
+      row.style.cssText = 'background:var(--bg);padding:12px;border:1px solid var(--border);border-radius:8px;font-size:12px';
+      const top = document.createElement('div');
+      top.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap';
+      const info = document.createElement('div');
+      const liveReady = Boolean(ep.live?.ready);
+      const badge = !ep.enabled
+        ? '<span style="padding:2px 7px;border-radius:999px;font-size:10.5px;background:rgba(156,163,175,.15);color:#9ca3af;font-weight:600">OFF (RESERVED)</span>'
+        : (liveReady
+          ? '<span style="padding:2px 7px;border-radius:999px;font-size:10.5px;background:rgba(16,185,129,.18);color:#34d399;font-weight:600">LIVE</span>'
+          : '<span style="padding:2px 7px;border-radius:999px;font-size:10.5px;background:rgba(245,158,11,.15);color:#fcd34d;font-weight:600">LISTENING</span>');
+      const tracks = (ep.live?.tracks || []).join(', ') || '—';
+      const bytesIn = ep.live?.bytes_received != null ? Number(ep.live.bytes_received).toLocaleString() : '0';
+      const bytesOut = ep.live?.bytes_sent != null ? Number(ep.live.bytes_sent).toLocaleString() : '0';
+      const audioBadge = ep.audio_mode === 'single_stereo'
+        ? '<span style="padding:2px 7px;border-radius:999px;font-size:10.5px;background:rgba(148,163,184,.15);color:#cbd5e1;font-weight:600">STEREO PGM</span>'
+        : '<span style="padding:2px 7px;border-radius:999px;font-size:10.5px;background:rgba(167,139,250,.18);color:#c4b5fd;font-weight:600">MULTITRACK</span>';
+      info.innerHTML = `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><b style="color:#fff">${gatewayEscape(ep.name)}</b><span style="color:#38bdf8;font-family:monospace">UDP ${ep.port}</span><span>${String(ep.rp_direction || '').toUpperCase()}</span>${audioBadge}${badge}</div>
+        <div style="color:var(--muted);margin-top:4px">${gatewayEscape(ep.source_label || ep.media_path)} · Tracks: ${gatewayEscape(tracks)} · RX: ${bytesIn} B · TX: ${bytesOut} B</div>
+        <div style="color:var(--muted);margin-top:3px;font-family:monospace;font-size:11px">Stream URL: ${gatewayEscape(ep.internal_rtsp_url || ep.media_path)}</div>`;
+
+      const btns = document.createElement('div');
+      btns.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+      const passBox = document.createElement('div');
+      passBox.style.cssText = 'display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:11px';
+
+      if (ep.preview_url) {
+        const pvBtn = document.createElement('a');
+        pvBtn.href = ep.preview_url;
+        pvBtn.target = '_blank';
+        pvBtn.className = 'btn-mini';
+        pvBtn.textContent = 'Preview';
+        pvBtn.style.cssText = 'padding:3px 9px;font-size:10.5px;text-decoration:none';
+        btns.appendChild(pvBtn);
+      }
+      const tBtn = document.createElement('button');
+      tBtn.type = 'button'; tBtn.className = 'btn-mini';
+      tBtn.textContent = ep.enabled ? 'Turn OFF' : 'Turn ON';
+      tBtn.style.cssText = ep.enabled
+        ? 'padding:3px 9px;font-size:10.5px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fcd34d;border-radius:4px'
+        : 'padding:3px 9px;font-size:10.5px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#34d399;border-radius:4px';
+      tBtn.onclick = async () => {
+        try {
+          await api(`/api/remote-prod/ports/${encodeURIComponent(ep.id)}/toggle`, { method: 'POST', body: JSON.stringify({ enabled: !ep.enabled }) });
+          loadRemoteProdPorts();
+        } catch (err) { alert(err.message); }
+      };
+      btns.appendChild(tBtn);
+
+      const pBtn = document.createElement('button');
+      pBtn.type = 'button'; pBtn.className = 'btn-mini'; pBtn.textContent = 'Show Pass & URL';
+      pBtn.onclick = () => revealRemoteProdPass(ep, passBox, pBtn);
+      btns.appendChild(pBtn);
+
+      const cBtn = document.createElement('button');
+      cBtn.type = 'button'; cBtn.className = 'btn-mini'; cBtn.textContent = 'Copy Params';
+      cBtn.onclick = () => copyRemoteProdParams(ep, cBtn);
+      btns.appendChild(cBtn);
+
+      const dBtn = document.createElement('button');
+      dBtn.type = 'button'; dBtn.className = 'btn-danger'; dBtn.textContent = 'Delete';
+      dBtn.onclick = async () => {
+        if (!confirm(`Hapus port Remote Production "${ep.name}" (UDP ${ep.port})?`)) return;
+        try {
+          await api(`/api/remote-prod/ports/${encodeURIComponent(ep.id)}`, { method: 'DELETE' });
+          loadRemoteProdPorts();
+        } catch (err) { alert(err.message); }
+      };
+      btns.appendChild(dBtn);
+
+      top.append(info, btns);
+      row.append(top, passBox);
+      return row;
+    };
+
+    const batches = new Map();
+    const singles = [];
+    latestRemoteProdEndpoints.forEach(ep => {
+      if (ep.batch_id) {
+        if (!batches.has(ep.batch_id)) batches.set(ep.batch_id, { name: ep.batch_name || ep.batch_id, items: [] });
+        batches.get(ep.batch_id).items.push(ep);
+      } else {
+        singles.push(ep);
+      }
+    });
+
+    batches.forEach((group, batchId) => {
+      const box = document.createElement('div');
+      box.style.cssText = 'border:1px solid var(--border);border-radius:10px;padding:12px;background:rgba(255,255,255,.015);display:flex;flex-direction:column;gap:8px';
+      const head = document.createElement('div');
+      head.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:6px;border-bottom:1px solid var(--border)';
+      const camCount = Math.ceil(group.items.length / 2);
+      const title = document.createElement('div');
+      title.innerHTML = `<b style="color:#fff;font-size:13px">${gatewayEscape(group.name)}</b> <span style="color:var(--muted);font-size:11px">· ${camCount} Kamera (${group.items.length} ports)</span>`;
+      const gBtns = document.createElement('div');
+      gBtns.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+
+      const onBtn = document.createElement('button'); onBtn.type='button'; onBtn.className='btn-mini'; onBtn.textContent='All ON';
+      onBtn.style.cssText='padding:3px 9px;font-size:10.5px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#34d399;border-radius:4px';
+      onBtn.onclick = async () => { await api(`/api/remote-prod/batch/${encodeURIComponent(batchId)}/toggle`, { method:'POST', body:JSON.stringify({enabled:true}) }); loadRemoteProdPorts(); };
+
+      const offBtn = document.createElement('button'); offBtn.type='button'; offBtn.className='btn-mini'; offBtn.textContent='All OFF';
+      offBtn.style.cssText='padding:3px 9px;font-size:10.5px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fcd34d;border-radius:4px';
+      offBtn.onclick = async () => { await api(`/api/remote-prod/batch/${encodeURIComponent(batchId)}/toggle`, { method:'POST', body:JSON.stringify({enabled:false}) }); loadRemoteProdPorts(); };
+
+      const delBtn = document.createElement('button'); delBtn.type='button'; delBtn.className='btn-danger'; delBtn.textContent='Delete Production';
+      delBtn.onclick = async () => { if (!confirm(`Hapus seluruh port di production "${group.name}"?`)) return; await api(`/api/remote-prod/batch/${encodeURIComponent(batchId)}`, { method:'DELETE' }); loadRemoteProdPorts(); };
+
+      gBtns.append(onBtn, offBtn, delBtn);
+      head.append(title, gBtns);
+      box.appendChild(head);
+      group.items.sort((a, b) => (Number(a.camera_index || 0) - Number(b.camera_index || 0)) || (Number(a.port) - Number(b.port))).forEach(ep => box.appendChild(renderEpRow(ep)));
+      list.appendChild(box);
+    });
+
+    singles.sort((a, b) => Number(a.port) - Number(b.port)).forEach(ep => list.appendChild(renderEpRow(ep)));
+  } catch (err) {
+    list.textContent = err.message || 'Failed to load remote production ports.';
+  }
+}
+
+async function createRemoteProdBatch() {
+  const name = (document.getElementById('rp-batch-name').value || '').trim() || 'RemoteProd';
+  const camera_count = Number(document.getElementById('rp-batch-count').value || 0);
+  const enabled = document.getElementById('rp-batch-enabled').value === 'true';
+  const audio_mode = document.getElementById('rp-batch-audio-mode')?.value || 'multitrack';
+  if (!(camera_count >= 1 && camera_count <= 100)) { alert('Camera count must be between 1 and 100.'); return; }
+  try {
+    const data = await api('/api/remote-prod/batch', { method: 'POST', body: JSON.stringify({ name, camera_count, enabled, audio_mode }) });
+    const box = document.getElementById('rp-created');
+    const audioLabel = data.audio_mode === 'single_stereo' ? 'Single Stereo (Track 1 / PGM)' : 'Multitrack (All Audio Tracks)';
+    const lines = (data.cameras || []).map(c =>
+      `CAM ${c.camera_index}\n  IN  (Push)  : ${c.in_srt_url || `srt://${data.server}:${c.in_port}?mode=caller&passphrase=${c.in_passphrase}`}\n  OUT (Listen): ${c.out_srt_url || `srt://${data.server}:${c.out_port}?mode=caller&passphrase=${c.out_passphrase}`}`
+    );
+    const fullText = `PRODUCTION "${data.name}" (${data.camera_count} IN + ${data.camera_count} OUT)\nAudio Mode: ${audioLabel}\nServer: ${data.server}\n\n` + lines.join('\n\n');
+    box.replaceChildren();
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap';
+    bar.innerHTML = `<b style="color:#34d399">Production "${gatewayEscape(data.name)}" created (${data.camera_count} IN + ${data.camera_count} OUT · ${gatewayEscape(audioLabel)})</b>`;
+    const cpAll = document.createElement('button'); cpAll.type='button'; cpAll.className='btn-primary'; cpAll.textContent='Copy All Camera URLs';
+    cpAll.onclick = async () => { try { await navigator.clipboard.writeText(fullText); cpAll.textContent='Copied!'; setTimeout(()=>{cpAll.textContent='Copy All Camera URLs';},1500); } catch(e){ prompt('Copy All Camera URLs:', fullText); } };
+    bar.appendChild(cpAll);
+    const pre = document.createElement('pre');
+    pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:260px;overflow:auto;font-size:11.5px';
+    pre.textContent = fullText;
+    box.append(bar, pre);
+    box.style.display = 'block';
+    document.getElementById('rp-batch-name').value = '';
+    await loadRemoteProdPorts();
+  } catch (err) {
+    alert(err.message || 'Failed to create Remote Production batch.');
+  }
+}
+
+async function createRemoteProdPort() {
+  const name = document.getElementById('rp-name').value.trim();
+  const rp_direction = document.getElementById('rp-direction').value;
+  const portVal = document.getElementById('rp-port').value.trim();
+  const source_target = document.getElementById('rp-target').value;
+  const audio_mode = document.getElementById('rp-audio-mode')?.value || 'multitrack';
+  if (!name) { alert('Please enter a device / camera name.'); return; }
+  const payload = { name, rp_direction, source_target, audio_mode };
+  if (portVal) payload.port = Number(portVal);
+  try {
+    const data = await api('/api/remote-prod/ports', { method: 'POST', body: JSON.stringify(payload) });
+    const c = data.connection || {};
+    const audioLabel = audio_mode === 'single_stereo' ? 'Single Stereo (Track 1 / PGM)' : 'Multitrack (All Audio Tracks)';
+    const box = document.getElementById('rp-created');
+    box.style.display = 'block';
+    box.textContent = `REMOTE PRODUCTION PORT RESERVED\nServer: ${c.server}\nPort: ${c.port} / UDP\nMode: caller\nDirection: ${rp_direction.toUpperCase()}\nAudio Mode: ${audioLabel}\nMedia Path: ${c.media_path}\nSRT Passphrase: ${c.passphrase}\nSRT URL: ${c.srt_url}`;
+    document.getElementById('rp-name').value = '';
+    document.getElementById('rp-port').value = '';
+    await loadRemoteProdPorts();
+  } catch (err) {
+    alert(err.message || 'Failed to create Remote Production port.');
+  }
 }
 
 // Global SRT Port Modal
@@ -4969,25 +5919,380 @@ async function openSrtPortModal() {
   } catch(e) { alert(e.message); }
 }
 
+async function loadClientRouteOptions() {
+  const select = document.getElementById('new-client-route');
+  const gwSelect = document.getElementById('gw-route');
+  const portsSelect = document.getElementById('ports-route');
+  if (!select) return;
+  try {
+    const data = await api('/api/routes');
+    const current = select.value, gwCurrent = gwSelect && gwSelect.value, portsCurrent = portsSelect && portsSelect.value;
+    select.replaceChildren(new Option('Select route', ''));
+    if (gwSelect) gwSelect.replaceChildren(new Option('Select route', ''));
+    if (portsSelect) portsSelect.replaceChildren(new Option('Select route', ''));
+    (data.routes || []).forEach(route => {
+      const publishPaths = (route.client_access_publish_paths || []).join(', ') || 'none';
+      const readPaths = (route.client_access_read_paths || []).join(', ') || 'none';
+      const publishLabel = route.client_access_publish_supported === false ? 'not available' : publishPaths;
+      const suffix = ` — publish: ${publishLabel}; read: ${readPaths}`;
+      const option = new Option(`${route.name || route.id} (${route.id})${suffix}`, route.id);
+      option.disabled = route.client_access_supported === false;
+      select.add(option);
+      if (gwSelect) gwSelect.add(new Option(`${route.name || route.id} (${route.id})`, route.id));
+      if (portsSelect) portsSelect.add(new Option(`${route.name || route.id} (${route.id})`, route.id));
+    });
+    if (current) select.value = current;
+    if (gwSelect && gwCurrent) gwSelect.value = gwCurrent;
+    if (portsSelect && portsCurrent) portsSelect.value = portsCurrent;
+  } catch (e) { select.replaceChildren(new Option('Unable to load routes', '')); }
+}
+
+function formatGatewayParams(ep, pass) {
+  const host = SERVER_PUBLIC_IP || window.location.hostname || '127.0.0.1';
+  const srtUrl = `srt://${host}:${ep.port}?mode=caller&passphrase=${encodeURIComponent(pass)}`;
+  return [
+    `Name: ${ep.name}`,
+    `Server: ${host}`,
+    `Port: ${ep.port} / UDP`,
+    `Mode: caller`,
+    `Direction: ${String(ep.direction || '').toUpperCase()}`,
+    `Route: ${ep.route_id}`,
+    `SRT Passphrase: ${pass}`,
+    `SRT URL: ${srtUrl}`
+  ].join('\n');
+}
+
+async function copyGatewayParams(ep, btnEl) {
+  try {
+    const data = await api(`/api/srt-gateway/endpoints/${encodeURIComponent(ep.id)}/passphrase`);
+    const pass = data.passphrase || '';
+    const text = formatGatewayParams(ep, pass);
+    try {
+      await navigator.clipboard.writeText(text);
+      if (btnEl) { const old = btnEl.textContent; btnEl.textContent = 'Copied!'; setTimeout(() => { btnEl.textContent = old; }, 1500); }
+    } catch (e) {
+      prompt('Copy SRT Parameters:', text);
+    }
+  } catch (err) {
+    alert(err.message || 'Could not copy parameters.');
+  }
+}
+
+async function revealGatewayPassphrase(endpointId, targetEl, btnEl, ep) {
+  if (targetEl.dataset.shown === '1') {
+    targetEl.style.display = 'none';
+    targetEl.dataset.shown = '0';
+    targetEl.replaceChildren();
+    if (btnEl) btnEl.textContent = 'Show Pass';
+    return;
+  }
+  try {
+    const data = await api(`/api/srt-gateway/endpoints/${encodeURIComponent(endpointId)}/passphrase`);
+    const pass = data.passphrase || '(none)';
+    const host = SERVER_PUBLIC_IP || window.location.hostname || '127.0.0.1';
+    const port = ep?.port ?? data.port;
+    const srtUrl = `srt://${host}:${port}?mode=caller&passphrase=${encodeURIComponent(pass)}`;
+    targetEl.replaceChildren();
+
+    const passRow = document.createElement('div');
+    passRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px';
+    const label = document.createElement('span');
+    label.style.cssText = 'color:var(--muted)';
+    label.textContent = 'Passphrase:';
+    const code = document.createElement('code');
+    code.style.cssText = 'color:#34d399;font-family:monospace;user-select:all';
+    code.textContent = pass;
+    const copyPassBtn = document.createElement('button');
+    copyPassBtn.type = 'button';
+    copyPassBtn.className = 'btn-mini';
+    copyPassBtn.textContent = 'Copy Pass';
+    copyPassBtn.style.cssText = 'padding:2px 7px;font-size:10px';
+    copyPassBtn.onclick = async () => {
+      try { await navigator.clipboard.writeText(pass); copyPassBtn.textContent = 'Copied'; setTimeout(() => { copyPassBtn.textContent = 'Copy Pass'; }, 1500); }
+      catch (e) { prompt('Copy SRT Passphrase:', pass); }
+    };
+    passRow.append(label, code, copyPassBtn);
+
+    const urlRow = document.createElement('div');
+    urlRow.style.cssText = 'display:flex;align-items:center;gap:6px;flex-wrap:wrap';
+    const urlLabel = document.createElement('span');
+    urlLabel.style.cssText = 'color:var(--muted)';
+    urlLabel.textContent = 'SRT URL:';
+    const urlCode = document.createElement('code');
+    urlCode.style.cssText = 'color:var(--cyan,#38bdf8);font-family:monospace;user-select:all;word-break:break-all';
+    urlCode.textContent = srtUrl;
+    const copyUrlBtn = document.createElement('button');
+    copyUrlBtn.type = 'button';
+    copyUrlBtn.className = 'btn-mini';
+    copyUrlBtn.textContent = 'Copy URL';
+    copyUrlBtn.style.cssText = 'padding:2px 7px;font-size:10px';
+    copyUrlBtn.onclick = async () => {
+      try { await navigator.clipboard.writeText(srtUrl); copyUrlBtn.textContent = 'Copied'; setTimeout(() => { copyUrlBtn.textContent = 'Copy URL'; }, 1500); }
+      catch (e) { prompt('Copy SRT URL:', srtUrl); }
+    };
+    urlRow.append(urlLabel, urlCode, copyUrlBtn);
+
+    targetEl.append(passRow, urlRow);
+    targetEl.style.display = 'block';
+    targetEl.dataset.shown = '1';
+    if (btnEl) btnEl.textContent = 'Hide Pass';
+  } catch (err) {
+    alert(err.message || 'Could not load passphrase.');
+  }
+}
+
+async function toggleGatewayEndpoint(ep) {
+  const nextState = !ep.enabled;
+  try {
+    await api(`/api/srt-gateway/endpoints/${encodeURIComponent(ep.id)}/toggle`, {
+      method: 'POST',
+      body: JSON.stringify({ enabled: nextState })
+    });
+    loadSrtGatewayEndpoints();
+    loadPortManager();
+    loadUniversalDevices();
+  } catch (err) {
+    alert(err.message || 'Could not toggle endpoint.');
+  }
+}
+
+async function loadSrtGatewayEndpoints() {
+  const list = document.getElementById('gw-endpoint-list'); if (!list) return;
+  try { const data = await api('/api/srt-gateway/endpoints'); list.innerHTML = '';
+    (data.endpoints || []).forEach(ep => { const row=document.createElement('div'); row.style.cssText='padding:10px;border:1px solid var(--border);border-radius:8px;font-size:12px';
+      const top=document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap';
+      const summary=document.createElement('span');
+      const stateText = ep.enabled ? (ep.runtime_status || 'UNKNOWN').toUpperCase() : (ep.revoked_at ? 'REVOKED' : 'OFF (RESERVED)');
+      summary.textContent=`${ep.name} · ${ep.direction.toUpperCase()} · ${ep.route_id} · UDP ${ep.port} · ${stateText}`;
+      const btns=document.createElement('div'); btns.style.cssText='display:flex;gap:6px;align-items:center';
+      const toggleBtn=document.createElement('button'); toggleBtn.type='button'; toggleBtn.className='btn-mini';
+      toggleBtn.textContent = ep.enabled ? 'Turn OFF' : 'Turn ON';
+      toggleBtn.style.cssText = ep.enabled
+        ? 'padding:3px 9px;font-size:10.5px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fcd34d;border-radius:4px'
+        : 'padding:3px 9px;font-size:10.5px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#34d399;border-radius:4px';
+      toggleBtn.onclick=()=>toggleGatewayEndpoint(ep);
+      btns.appendChild(toggleBtn);
+      const passBox=document.createElement('div'); passBox.style.cssText='display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:11px';
+      if(ep.passphrase_configured){
+        const pBtn=document.createElement('button'); pBtn.type='button'; pBtn.className='btn-mini'; pBtn.textContent='Show Pass'; pBtn.onclick=()=>revealGatewayPassphrase(ep.id, passBox, pBtn, ep); btns.appendChild(pBtn);
+        const cBtn=document.createElement('button'); cBtn.type='button'; cBtn.className='btn-mini'; cBtn.textContent='Copy Params'; cBtn.onclick=()=>copyGatewayParams(ep, cBtn); btns.appendChild(cBtn);
+      }
+      const del=document.createElement('button'); del.type='button'; del.className='btn-danger'; del.textContent='Delete';
+      del.onclick=async()=>{if(confirm(`Permanently delete endpoint "${ep.name}" on UDP ${ep.port}?`)){try{await api(`/api/srt-gateway/endpoints/${encodeURIComponent(ep.id)}?permanent=true`,{method:'DELETE'});loadSrtGatewayEndpoints();loadPortManager();loadUniversalDevices();}catch(err){alert(err.message);}}};
+      btns.appendChild(del); top.append(summary, btns); row.append(top, passBox);
+      list.appendChild(row);
+    }); if(!list.children.length) list.textContent='No dedicated endpoints.';
+  } catch(e){ list.textContent='Gateway registry unavailable.'; }
+}
+async function loadPortManager() {
+  const list = document.getElementById('ports-endpoint-list'); if (!list) return;
+  try {
+    const data = await api('/api/srt-gateway/ports');
+    ['publish','read'].forEach(direction => { const item=data.ranges[direction];
+      document.getElementById(`ports-${direction}-range`).textContent=`${item.min} – ${item.max} / UDP`;
+      document.getElementById(`ports-${direction}-available`).textContent=`${item.available} free`;
+      document.getElementById(`ports-${direction}-usage`).textContent=`${item.used} allocated of ${item.capacity}`;
+    });
+    list.replaceChildren();
+    (data.endpoints||[]).sort((a,b)=>Number(a.port)-Number(b.port)).forEach(ep=>{
+      const row=document.createElement('div'); row.style.cssText='padding:11px;border:1px solid var(--border);border-radius:8px;font-size:12px';
+      const top=document.createElement('div'); top.style.cssText='display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap';
+      const info=document.createElement('div'), title=document.createElement('b'), detail=document.createElement('div');
+      title.textContent=`${ep.name} · UDP ${ep.port}`; detail.style.cssText='color:var(--muted);margin-top:4px';
+      const stateText = ep.enabled?(ep.runtime_status||'unknown').toUpperCase():(ep.revoked_at?'REVOKED':'OFF (RESERVED)');
+      detail.textContent=`${String(ep.direction).toUpperCase()} · Route ${ep.route_id} · ${stateText}`;
+      info.append(title,detail); top.append(info);
+      const passBox=document.createElement('div'); passBox.style.cssText='display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:11px';
+      const btnWrap=document.createElement('div'); btnWrap.style.cssText='display:flex;gap:6px;align-items:center';
+      const toggleBtn=document.createElement('button'); toggleBtn.type='button'; toggleBtn.className='btn-mini';
+      toggleBtn.textContent = ep.enabled ? 'Turn OFF' : 'Turn ON';
+      toggleBtn.style.cssText = ep.enabled
+        ? 'padding:3px 9px;font-size:10.5px;background:rgba(245,158,11,.14);border:1px solid rgba(245,158,11,.4);color:#fcd34d;border-radius:4px'
+        : 'padding:3px 9px;font-size:10.5px;background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.4);color:#34d399;border-radius:4px';
+      toggleBtn.onclick=()=>toggleGatewayEndpoint(ep);
+      btnWrap.append(toggleBtn);
+      if(ep.passphrase_configured){
+        const pBtn=document.createElement('button');pBtn.type='button';pBtn.className='btn-mini';pBtn.textContent='Show Pass';pBtn.onclick=()=>revealGatewayPassphrase(ep.id,passBox,pBtn,ep);btnWrap.append(pBtn);
+        const cBtn=document.createElement('button');cBtn.type='button';cBtn.className='btn-mini';cBtn.textContent='Copy Params';cBtn.onclick=()=>copyGatewayParams(ep,cBtn);btnWrap.append(cBtn);
+      }
+      const del=document.createElement('button');del.type='button';del.className='btn-danger';del.textContent='Delete';
+      del.onclick=async()=>{if(confirm(`Permanently delete ${ep.name} on UDP ${ep.port}?`)){try{await api(`/api/srt-gateway/endpoints/${encodeURIComponent(ep.id)}?permanent=true`,{method:'DELETE'});loadPortManager();loadUniversalDevices();loadSrtGatewayEndpoints();}catch(err){alert(err.message);}}};
+      btnWrap.append(del); top.append(btnWrap); row.append(top, passBox);
+      list.append(row);
+    }); if(!list.children.length) list.textContent='No dedicated ports allocated.';
+  } catch(err){list.textContent=err.message||'Port inventory unavailable.';}
+}
+
+async function createPortManagerEndpoint(){
+  const name=document.getElementById('ports-device-name').value.trim(), route_id=document.getElementById('ports-route').value, direction=document.getElementById('ports-direction').value;
+  const portVal=document.getElementById('ports-device-port').value.trim();
+  if(!name||!route_id){alert('Enter a device name and select a route.');return;}
+  const payload={name,route_id,direction};
+  if(portVal) payload.port=Number(portVal);
+  try{const data=await api('/api/srt-gateway/endpoints',{method:'POST',body:JSON.stringify(payload)}),c=data.connection,box=document.getElementById('ports-created');
+    box.style.display='block';box.textContent=`SAVE THESE SETTINGS NOW\nServer: ${c.server}\nPort: ${c.port} / UDP\nMode: ${c.mode}\nDirection: ${direction.toUpperCase()}\nRoute: ${route_id}\nSRT Passphrase: ${c.passphrase}\n\nPassphrase is shown only once. Configure firewall separately for this exact UDP port.`;
+    document.getElementById('ports-device-name').value='';document.getElementById('ports-device-port').value='';await loadPortManager();loadUniversalDevices();loadSrtGatewayEndpoints();
+  }catch(err){alert(err.message||'Could not allocate port.');}
+}
+
+async function loadUniversalDevices() {
+  const list = document.getElementById('universal-device-list'); if (!list) return;
+  try {
+    const data = await api('/api/devices'); list.replaceChildren();
+    (data.devices || []).forEach(device => {
+      const row = document.createElement('div');
+      row.style.cssText = 'padding:10px;border:1px solid var(--border);border-radius:8px;font-size:12px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap';
+      const label = document.createElement('span');
+      const detail = device.method === 'srt_gateway'
+        ? `${device.direction.toUpperCase()} · ${device.route_id} · UDP ${device.port} · SRT Gateway`
+        : `Native · ${Object.entries(device.grants || {}).map(([route, actions]) => `${route}: ${(actions || []).join('/')}`).join(', ')} · ${(device.protocols || []).join(', ')}`;
+      label.textContent = `${device.name || device.id} — ${detail}`;
+      const status = document.createElement('b'); status.textContent = String(device.status || 'unknown').toUpperCase();
+      row.append(label, status); list.appendChild(row);
+    });
+    if (!list.children.length) list.textContent = 'No devices registered.';
+  } catch (e) { list.textContent = 'Device registry unavailable.'; }
+}
+
+async function createSrtGatewayEndpoint(){
+ const name=document.getElementById('gw-device-name').value.trim(), route_id=document.getElementById('gw-route').value, direction=document.getElementById('gw-direction').value;
+ const portVal=document.getElementById('gw-device-port').value.trim();
+ if(!name||!route_id){alert('Enter a device name and select a route.');return;}
+ const payload={name,route_id,direction};
+ if(portVal) payload.port=Number(portVal);
+ try { const d=await api('/api/srt-gateway/endpoints',{method:'POST',body:JSON.stringify(payload)});
+   const c=d.connection; const box=document.getElementById('gw-created'); box.style.display='block';
+   box.textContent=`SAVE THESE SETTINGS NOW\nServer: ${c.server}\nPort: ${c.port}\nMode: ${c.mode}\nSRT Passphrase: ${c.passphrase}\nRoute: ${route_id}\nDirection: ${direction}\n\nThe passphrase will not be shown again.`;
+   document.getElementById('gw-device-name').value=''; document.getElementById('gw-device-port').value=''; loadSrtGatewayEndpoints(); loadUniversalDevices();
+ } catch(e){alert(e.message||'Could not create endpoint.');}
+}
+async function loadStreamingClients() {
+  const list = document.getElementById('client-list');
+  if (!list) return;
+  try {
+    const data = await api('/api/clients');
+    list.replaceChildren();
+    if (!(data.clients || []).length) { list.textContent = 'No streaming clients registered.'; return; }
+    (data.clients || []).forEach(client => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;align-items:flex-start;justify-content:space-between;gap:8px;padding:8px;border:1px solid var(--border);border-radius:6px';
+      const info = document.createElement('div');
+      const title = document.createElement('b'); title.textContent = client.name || client.username; title.style.cssText = 'font-size:12px;color:#fff';
+      const detail = document.createElement('div'); detail.style.cssText = 'font-size:10.5px;color:var(--muted);margin-top:3px';
+      const grants = Object.entries(client.grants || {}).map(([rid, actions]) => `${rid}: ${(actions || []).join('/')}`).join(' · ');
+      const status = client.revoked_at ? 'REVOKED' : (client.expired ? 'EXPIRED' : 'Active');
+      detail.textContent = `${status} · ${grants || 'No permissions'}`;
+      info.append(title, detail); row.appendChild(info);
+      const actionsWrap = document.createElement('div');
+      actionsWrap.style.cssText = 'display:flex;align-items:center;gap:6px;flex-shrink:0';
+      if (!client.revoked_at) {
+        const revoke = document.createElement('button'); revoke.type = 'button'; revoke.className = 'btn-mini'; revoke.textContent = 'Revoke';
+        revoke.style.cssText = 'padding:3px 8px;font-size:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);color:#fcd34d;border-radius:4px';
+        revoke.addEventListener('click', () => revokeStreamingClient(client.id, client.name)); actionsWrap.appendChild(revoke);
+      }
+      const del = document.createElement('button'); del.type = 'button'; del.className = 'btn-mini'; del.textContent = 'Delete';
+      del.style.cssText = 'padding:3px 8px;font-size:10px;background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.35);color:#fca5a5;border-radius:4px';
+      del.addEventListener('click', () => deleteStreamingClient(client.id, client.name)); actionsWrap.appendChild(del);
+      row.appendChild(actionsWrap);
+      list.appendChild(row);
+    });
+  } catch (e) { list.textContent = 'Failed to load streaming clients.'; }
+}
+
+async function createStreamingClient() {
+  const name = document.getElementById('new-client-name').value.trim();
+  const routeId = document.getElementById('new-client-route').value;
+  const actions = [];
+  if (document.getElementById('new-client-publish').checked) actions.push('publish');
+  if (document.getElementById('new-client-read').checked) actions.push('read');
+  if (!name || !routeId || !actions.length) { alert('Enter a client name, select a route, and choose at least one permission.'); return; }
+  const expiryValue = document.getElementById('new-client-expiry').value;
+  let expiresAt = null;
+  if (expiryValue) {
+    const expiryDate = new Date(expiryValue);
+    if (Number.isNaN(expiryDate.getTime())) { alert('Credential expiry is invalid.'); return; }
+    expiresAt = expiryDate.toISOString();
+  }
+  try {
+    const data = await api('/api/clients', { method: 'POST', body: JSON.stringify({ name, grants: [{ route_id: routeId, actions }], expires_at: expiresAt }) });
+    document.getElementById('client-created-username').value = data.credentials.username;
+    document.getElementById('client-created-password').value = data.credentials.password;
+    const connectionLines = [];
+    if (SERVER_PUBLIC_IP) {
+      Object.entries(data.connection_info || {}).forEach(([rid, info]) => {
+        (info.publish_stream_ids || []).forEach(streamId => connectionLines.push(`PUBLISH ${rid}: srt://${SERVER_PUBLIC_IP}:8890?streamid=${streamId}&latency=200000`));
+        (info.read_stream_ids || []).forEach(streamId => connectionLines.push(`READ ${rid}: srt://${SERVER_PUBLIC_IP}:8890?streamid=${streamId}&latency=200000`));
+      });
+    } else {
+      connectionLines.push('PUBLIC_HOST is not configured. Set PUBLIC_HOST or SERVER_PUBLIC_IP in the server environment, then regenerate connection details.');
+    }
+    document.getElementById('client-created-streamids').textContent = connectionLines.join('\n') || 'No SRT path is available for the selected route/action.';
+    document.getElementById('client-new-credential').style.display = 'block';
+    document.getElementById('new-client-name').value = '';
+    document.getElementById('new-client-expiry').value = '';
+    await loadStreamingClients();
+  } catch (e) { alert(e.message); }
+}
+
+async function copyNewClientCredential() {
+  const username = document.getElementById('client-created-username').value;
+  const password = document.getElementById('client-created-password').value;
+  try { await navigator.clipboard.writeText(`Username: ${username}\nPassword: ${password}\n${document.getElementById('client-created-streamids').textContent}`); alert('Credentials and Stream IDs copied. Store them securely.'); }
+  catch (e) { alert('Clipboard unavailable; copy the two fields manually.'); }
+}
+
+async function revokeStreamingClient(clientId, clientName) {
+  if (!confirm(`Revoke all access for ${clientName}? Active supported sessions will also be disconnected.`)) return;
+  try { await api(`/api/clients/${encodeURIComponent(clientId)}`, { method: 'DELETE' }); await loadStreamingClients(); }
+  catch (e) { alert(e.message); }
+}
+
+async function deleteStreamingClient(clientId, clientName) {
+  if (!confirm(`Permanently delete streaming client "${clientName}"? Active sessions will be disconnected and this credential cannot be restored.`)) return;
+  try { await api(`/api/clients/${encodeURIComponent(clientId)}?permanent=true`, { method: 'DELETE' }); await loadStreamingClients(); }
+  catch (e) { alert(e.message); }
+}
+
 async function loadUsers() {
   const listEl = document.getElementById('user-list');
   if (!listEl) return;
   try {
     const d = await api('/api/auth/users');
-    const users = d.users || [];
-    listEl.innerHTML = users.map(u => {
-      const isMe = u.username === d.current;
-      const isOnly = users.length === 1;
-      const delBtn = (!isMe && !isOnly)
-        ? `<button type="button" class="btn-mini" onclick="removeUser('${u.username}')" style="padding:2px 10px; font-size:10.5px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#fca5a5; border-radius:4px; cursor:pointer;">Remove</button>`
-        : '';
-      const meTag = isMe ? '<span style="font-size:9.5px; color:var(--cyan); border:1px solid rgba(0,229,255,0.3); border-radius:3px; padding:1px 6px; margin-left:6px;">YOU</span>' : '';
-      return `<div style="display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; padding:7px 10px;">
-        <span style="font-size:12.5px; font-weight:600; color:#fff;">${u.username}${meTag}</span>
-        ${delBtn}
-      </div>`;
-    }).join('');
-  } catch(e) { listEl.innerHTML = '<div style="font-size:12px; color:var(--muted);">Failed to load users.</div>'; }
+    const users = Array.isArray(d.users) ? d.users : [];
+    const fragment = document.createDocumentFragment();
+    users.forEach(u => {
+      const username = String(u.username ?? '');
+      const isMe = username === d.current;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex; align-items:center; justify-content:space-between; background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:6px; padding:7px 10px;';
+
+      const name = document.createElement('span');
+      name.style.cssText = 'font-size:12.5px; font-weight:600; color:#fff;';
+      name.textContent = username;
+      if (isMe) {
+        const meTag = document.createElement('span');
+        meTag.textContent = 'YOU';
+        meTag.style.cssText = 'font-size:9.5px; color:var(--cyan); border:1px solid rgba(0,229,255,0.3); border-radius:3px; padding:1px 6px; margin-left:6px;';
+        name.appendChild(meTag);
+      }
+      row.appendChild(name);
+
+      if (!isMe && users.length > 1) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-mini';
+        delBtn.textContent = 'Remove';
+        delBtn.style.cssText = 'padding:2px 10px; font-size:10.5px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.35); color:#fca5a5; border-radius:4px; cursor:pointer;';
+        delBtn.addEventListener('click', () => removeUser(username));
+        row.appendChild(delBtn);
+      }
+      fragment.appendChild(row);
+    });
+    listEl.replaceChildren(fragment);
+  } catch(e) {
+    listEl.textContent = 'Failed to load users.';
+    listEl.style.cssText = 'font-size:12px; color:var(--muted);';
+  }
 }
 
 async function addUser() {
@@ -5044,7 +6349,8 @@ async function saveAccount() {
       body: JSON.stringify({ username, current_password: currentPassword, new_password: newPassword })
     });
     if (res && res.ok) {
-      alert('Account updated. Use the new credentials next time you sign in.');
+      alert(res.reauth_required ? 'Password updated. Please sign in again.' : 'Account updated successfully.');
+      if (res.reauth_required) { window.location.href = '/login'; return; }
       closeSrtPortModal();
     } else {
       alert(res && res.error ? res.error : 'Failed to update account.');
@@ -5054,6 +6360,12 @@ async function saveAccount() {
 
 function closeSrtPortModal() {
   document.getElementById('modal-srt-port').classList.add('hidden');
+  const credentialPanel = document.getElementById('client-new-credential');
+  if (credentialPanel) credentialPanel.style.display = 'none';
+  const username = document.getElementById('client-created-username');
+  const password = document.getElementById('client-created-password');
+  if (username) username.value = '';
+  if (password) password.value = '';
 }
 
 async function saveSrtPort() {
@@ -5139,7 +6451,7 @@ function escapeHtml(str) {
  const originalSwitch=window.switchTab;
  window.switchTab=function(tab){
   if(typeof originalSwitch==='function')originalSwitch(tab);
-  const titles={overview:['Overview','Broadcast Gateway Operations Console'],routes:['Routes','Manage broadcast routes, sources, failover, and multi-destination distribution.'],events:['Event Log','Audit trail of route transitions, failover actions, and pipeline events.']};
+      const titles={overview:['Overview','Broadcast Gateway Operations Console'],routes:['Routes','Manage broadcast routes, sources, failover, and multi-destination distribution.'],ports:['Ports','Manage dedicated Publish and Read UDP ports for devices without SRT Stream ID.'],events:['Event Log','Audit trail of route transitions, failover actions, and pipeline events.'],access:['Streaming Access','Manage native credentials and protocol access.']};
   const value=titles[tab]||titles.overview;
   document.getElementById('mk-page-title').textContent=value[0];document.getElementById('mk-page-subtitle').textContent=value[1];
  };

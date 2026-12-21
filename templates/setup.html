@@ -123,6 +123,7 @@
           <div class="error" role="alert">{{ error }}</div>
         {% endif %}
         <form method="post" class="fields" autocomplete="off">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
           <label>Username
             <input name="username" type="text" required autofocus value="{{ username or 'admin' }}" autocomplete="username" placeholder="Enter operator username">
           </label>

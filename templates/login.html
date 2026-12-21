@@ -74,9 +74,10 @@ button[type=submit]:hover{transform:translateY(-1px);background:#dcdcdc}button[t
   <header class="form-heading"><div class="eyebrow">Operator authentication</div><h1>Welcome Back</h1><p class="sub">Sign in to access your MAKASNA Gateway operations console.</p></header>
   {% if error %}<div class="error" role="alert">{{ error }}</div>{% endif %}
   <form method="post" class="fields">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
     <label>Username<input name="username" type="text" required autofocus autocomplete="username" placeholder="Enter operator username"></label>
     <label>Password<input name="password" type="password" required autocomplete="current-password" placeholder="Enter your password"></label>
-    <label class="remember"><input type="checkbox" name="remember" id="remember" value="1" checked> Remember Login Session (60 Days Cache)</label>
+    <label class="remember"><input type="checkbox" name="remember" id="remember" value="1" checked> Remember Login Session (7 Days)</label>
     <button type="submit">Sign In</button>
   </form>
   <p class="hint">Authorized operator access only. Your session is protected by the MAKASNA Gateway authentication service.</p>

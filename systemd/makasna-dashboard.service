@@ -9,14 +9,39 @@ User=makasna
 Group=makasna
 WorkingDirectory=/srv/makasna-dashboard
 EnvironmentFile=/etc/makasna-dashboard.env
+StateDirectory=makasna
+StateDirectoryMode=0750
+LogsDirectory=makasna
+LogsDirectoryMode=0750
+RuntimeDirectory=makasna
+RuntimeDirectoryMode=0750
 ExecStart=/srv/makasna-dashboard/.venv/bin/gunicorn --workers 3 --threads 4 --worker-class gthread --bind 0.0.0.0:${PORT} app:app
 Restart=on-failure
 RestartSec=3
 NoNewPrivileges=true
 PrivateTmp=true
+# Bound process/thread and file-descriptor growth without assuming a VPS RAM/CPU size.
+TasksMax=512
+LimitNOFILE=16384
+CPUAccounting=true
+MemoryAccounting=true
+TasksAccounting=true
+IOAccounting=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/makasna /var/log/makasna /run/makasna
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+UMask=0077
 # ICMP diagnostics (ping) need raw sockets; grant only this capability.
 AmbientCapabilities=CAP_NET_RAW
 CapabilityBoundingSet=CAP_NET_RAW
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+ProtectProc=invisible
 
 [Install]
 WantedBy=multi-user.target

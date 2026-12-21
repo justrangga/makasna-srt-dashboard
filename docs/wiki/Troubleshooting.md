@@ -1,41 +1,26 @@
-# Troubleshooting
+# Troubleshooting — Dedicated Ports
 
-## Dashboard Service Fails or Login Issues
+## No-Stream-ID encoder cannot publish
 
-```bash
-sudo systemctl status makasna-dashboard --no-pager
-sudo journalctl -u makasna-dashboard -n 100 --no-pager
-curl -fsS http://127.0.0.1:8080/diag | jq .
-```
+1. In **Ports**, confirm the endpoint direction is **PUBLISH**, the assigned UDP port is correct, and its route matches the encoder destination.
+2. Confirm the route has a MediaMTX-backed SRT Listener primary source; the Publish gateway requires this route configuration.
+3. Confirm the SRT gateway supervisor is running and the endpoint status is not `unknown` or `stopped`. A stale heartbeat is deliberately reported as `unknown`.
+4. Check that the exact assigned UDP port is allowed through the host and cloud firewalls. The Ports page never edits firewall rules.
+5. Verify the encoder uses the server host, assigned port, SRT caller mode, and the one-time passphrase shown when the endpoint was created.
 
-Check that `/etc/makasna-dashboard.env` exists with `PORT` and `SECRET_KEY`, `/srv/makasna-dashboard/.venv/bin/gunicorn` is executable, and file ownership under `/srv/makasna-dashboard` belongs to `makasna:makasna`. On a fresh install, visit `/setup` to create `auth_config.json`.
+## Decoder cannot read
 
-## No Ingest Appears
+1. Confirm the endpoint direction is **READ** and is assigned to the intended route.
+2. Confirm that route is actively producing media in MediaMTX.
+3. Verify the decoder is configured for the assigned UDP port and the generated SRT passphrase.
+4. Check the gateway supervisor and exact-port firewall policy.
 
-```bash
-curl -fsS http://127.0.0.1:9997/v3/srtconns/list | jq .
-sudo journalctl -u mediamtx -n 100 --no-pager
-sudo ss -lunp | grep ':8890'
-```
+## Port allocation or conflict
 
-Verify encoder `Caller` mode, gateway public IP, UDP `8890` firewall rule, Stream ID format (`publish:NAME`), and SRT latency.
+The configured `MAKASNA_SRT_GATEWAY_PORT_MIN..MAX` range is split into a lower Publish pool and an upper Read pool. With the default range, Publish is UDP `10001–11000` and Read is UDP `11001–11999`. If a pool is full, increase the configured range only after reviewing host services and network policy. Existing registry entries, including revoked records, are not automatically recycled; this preserves audit history and avoids silently assigning a previously issued port.
 
-## Route Starts Then Exits (or Falls Back to Standby Slate)
+The application checks its own registry for duplicate allocations. It does not prove that an unrelated process is not already bound to a candidate UDP port. If FFmpeg cannot bind, inspect the gateway service log and choose a conflict-free range after review. Do not expose the entire range by default; allow only exact assigned UDP ports.
 
-- Inspect the per-route FFmpeg log in `/srv/makasna-dashboard/logs/` or via `journalctl -u makasna-dashboard`.
-- Verify `ffmpeg` and `ffprobe` are installed and test the input via the wizard's **Probe** button.
-- Ensure `sls-slate.service` is active so `STANDBY_SLATE` is ready in `/diag` (`mediamtx_paths`) when local inputs go offline.
-- If multiple FFmpeg processes fight over one SLS stream (`publisher is not NULL` in `/etc/sls/logs/error.log`), verify Gunicorn workers share `supervisor.lock` and `supervisor.sock` in `/srv/makasna-dashboard` with `makasna:makasna` ownership.
+## Status says UNKNOWN
 
-## SLS Clients Missing
-
-Verify the feeding route to port `12105` is `RUNNING`, `sls.service` is active on UDP `12105`, and `/etc/sls/sls.conf` posts stats to `http://127.0.0.1:8080/api/sls/stat`. Check `/etc/sls/logs/error.log`.
-
-## Port Already in Use
-
-```bash
-sudo ss -ltnup
-sudo lsof -nP -iUDP:12105
-```
-
-Stop any conflicting process or assign a different dedicated port (`12106–12150`). Never bind two listeners to the same UDP port.
+The dashboard requires a recent gateway supervisor heartbeat. If the status file is absent, inaccessible, has unsafe permissions, or is older than the freshness window, the UI reports `unknown` rather than assuming a process is running. Check the service status and private status file permissions.
