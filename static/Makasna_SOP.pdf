@@ -1,80 +1,183 @@
 %PDF-1.4
-%“Œ‹ž ReportLab Generated PDF document (opensource)
+%âãÏÓ
 1 0 obj
-<<
-/F1 2 0 R /F2 3 0 R /F3 4 0 R
->>
+<< /Type /Catalog /Pages 2 0 R >>
 endobj
 2 0 obj
-<<
-/BaseFont /Helvetica /Encoding /WinAnsiEncoding /Name /F1 /Subtype /Type1 /Type /Font
->>
+<< /Type /Pages /Kids [7 0 R 9 0 R] /Count 2 >>
 endobj
 3 0 obj
-<<
-/BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding /Name /F2 /Subtype /Type1 /Type /Font
->>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
 endobj
 4 0 obj
-<<
-/BaseFont /Symbol /Name /F3 /Subtype /Type1 /Type /Font
->>
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
 endobj
 5 0 obj
-<<
-/Contents 9 0 R /MediaBox [ 0 0 595.2756 841.8898 ] /Parent 8 0 R /Resources <<
-/Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
->> /Rotate 0 /Trans <<
-
->> 
-  /Type /Page
->>
+<< /Type /Font /Subtype /Type1 /BaseFont /Courier >>
 endobj
 6 0 obj
-<<
-/PageMode /UseNone /Pages 8 0 R /Type /Catalog
->>
+<< /Length 7464 >>
+stream
+0.031 0.035 0.047 rg 0 742 595 100 re f
+0.000 0.898 1.000 rg 0 738 595 4 re f
+1.000 1.000 1.000 rg BT /F2 20 Tf 1 0 0 1 40 800 Tm (MAKASNA SRT BROADCAST GATEWAY) Tj ET
+0.000 0.898 1.000 rg BT /F2 10 Tf 1 0 0 1 40 780 Tm (STANDARD OPERATING PROCEDURE \(SOP\)  |  VERSION 2.0.0) Tj ET
+0.720 0.750 0.800 rg BT /F1 9.5 Tf 1 0 0 1 40 760 Tm (Multitrack SRT Transport  -  Failover Switching  -  Multi-Client TV Pool Relay) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 708 Tm (1. SYSTEM OVERVIEW) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 702 m 555 702 l S
+0.120 0.140 0.180 rg BT /F1 9.2 Tf 1 0 0 1 40 686 Tm (Makasna SRT Broadcast Gateway routes live video and discrete multitrack audio between encoders,) Tj ET
+0.120 0.140 0.180 rg BT /F1 9.2 Tf 1 0 0 1 40 672 Tm (MediaMTX, dedicated SRT listener ports, Remote Production cameras, and multi-client TV Pool outputs.) Tj ET
+0.120 0.140 0.180 rg BT /F1 9.2 Tf 1 0 0 1 40 658 Tm (Internal dedicated SRT loopback uses native SRT \(MPEG-TS\) to preserve all audio tracks without SDP errors.) Tj ET
+0.120 0.140 0.180 rg BT /F1 9.2 Tf 1 0 0 1 40 644 Tm (All UI controls use standard English broadcast terminology across Overview, Routes, Ports, Events, and Access.) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 620 Tm (2. NETWORK PORT ALLOCATION \(NON-OVERLAPPING\)) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 614 m 555 614 l S
+0.080 0.120 0.180 rg 40 592 515 18 re f
+1.000 1.000 1.000 rg BT /F2 8.5 Tf 1 0 0 1 48 597 Tm (PORT / RANGE) Tj ET
+1.000 1.000 1.000 rg BT /F2 8.5 Tf 1 0 0 1 155 597 Tm (PROTO) Tj ET
+1.000 1.000 1.000 rg BT /F2 8.5 Tf 1 0 0 1 205 597 Tm (SERVICE) Tj ET
+1.000 1.000 1.000 rg BT /F2 8.5 Tf 1 0 0 1 360 597 Tm (PURPOSE) Tj ET
+0.950 0.970 0.990 rg 40 574 515 17 re f
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 579 Tm (8080) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 579 Tm (TCP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 579 Tm (Makasna Dashboard) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 579 Tm (Web UI, REST API, HLS & WHEP proxy) Tj ET
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 562 Tm (8890) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 562 Tm (UDP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 562 Tm (MediaMTX Native SRT) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 562 Tm (Multi-client SRT with Stream ID) Tj ET
+0.950 0.970 0.990 rg 40 540 515 17 re f
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 545 Tm (10001 - 11000) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 545 Tm (UDP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 545 Tm (Dedicated SRT Gateway \(IN\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 545 Tm (Passphrase-only publish \(multitrack\)) Tj ET
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 528 Tm (11001 - 11999) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 528 Tm (UDP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 528 Tm (Dedicated SRT Gateway \(OUT\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 528 Tm (Passphrase-only / IP+Port single-peer) Tj ET
+0.950 0.970 0.990 rg 40 506 515 17 re f
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 511 Tm (12001 - 12100) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 511 Tm (UDP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 511 Tm (Remote Production \(IN\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 511 Tm (100 camera ingest ports \(MT / Stereo\)) Tj ET
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 494 Tm (12101 - 12200) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 494 Tm (UDP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 494 Tm (Remote Production \(OUT\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 494 Tm (100 return/output ports \(MT / Stereo\)) Tj ET
+0.950 0.970 0.990 rg 40 472 515 17 re f
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 477 Tm (13001 - 13020) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 477 Tm (UDP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 477 Tm (TV Pool Multi-Client Relay) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 477 Tm (Up to 128 callers/port, no Stream ID) Tj ET
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 460 Tm (1935 / 8554) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 460 Tm (TCP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 460 Tm (MediaMTX RTMP / RTSP) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 460 Tm (RTMP ingest & internal RTSP relay) Tj ET
+0.950 0.970 0.990 rg 40 438 515 17 re f
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 443 Tm (8189) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 443 Tm (UDP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 443 Tm (MediaMTX WebRTC ICE) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 443 Tm (Authorized WebRTC monitor transport) Tj ET
+0.120 0.140 0.180 rg BT /F3 8.3 Tf 1 0 0 1 48 426 Tm (8888 / 8889 / 9997) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 155 426 Tm (TCP) Tj ET
+0.120 0.140 0.180 rg BT /F2 8.3 Tf 1 0 0 1 205 426 Tm (Loopback Services) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.1 Tf 1 0 0 1 360 426 Tm (HLS, WHEP signaling & Control API) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 396 Tm (3. ROUTE CREATION WIZARD - INPUT OPTIONS \(PRIMARY & SECONDARY\)) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 390 m 555 390 l S
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 374 Tm (A. Push to Server with Stream ID \(SRT Listener\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 361 Tm (MediaMTX UDP 8890. Enter Stream ID manually or auto-generate \(also generates an AES-128 passphrase\).) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 344 Tm (B. Push to Server with Passphrase Only \(No Stream ID\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 331 Tm (Dedicated UDP port \(10001+\) for encoders without Stream ID support. Multitrack MPEG-TS preserved.) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 314 Tm (C. Pull from External Server \(SRT / RTMP / HLS\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 301 Tm (Connects as caller to an upstream SRT server, or pulls an external RTMP/RTMPS/HLS \(.m3u8\) feed.) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 284 Tm (D. Pull from YouTube / Streaming Media / Local Playback) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 271 Tm (Supports public YouTube Live / web live URLs, direct HLS/RTSP/RTMP links, or local MediaMTX paths.) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 248 Tm (4. BROADCAST AUDIO & MULTITRACK SETTINGS) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 242 m 555 242 l S
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 226 Tm (- Multitrack Passthrough \(Default\): Preserves all discrete audio tracks \(PGM, M&E, Commentary, IFB\) via -map 0:a?.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 212 Tm (- Single Program Mix \(Track 1 / Stereo PGM\): Sends only the first program audio track \(-map 0:a:0?\).) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 198 Tm (- Custom Track Routing: Pick Track 1/2/3 Only, Stereo Pairs \(Ch 1-2, 3-4, 5-6, 7-8\), or Mono Mix \(Ch 1-4\).) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 184 Tm (- Note: SRT \(MPEG-TS\) carries full multitrack audio natively. RTMP/FLV destinations support 1 stereo track only.) Tj ET
+0.940 0.950 0.970 rg 0 0 595 28 re f
+0.400 0.450 0.520 rg BT /F1 8 Tf 1 0 0 1 40 10 Tm (Makasna SRT Broadcast Gateway v2.0.0  |  Standard Operating Procedure) Tj ET
+0.400 0.450 0.520 rg BT /F2 8 Tf 1 0 0 1 515 10 Tm (Page 1 of 2) Tj ET
+endstream
 endobj
 7 0 obj
-<<
-/Author (Makasna Broadcast Infrastructure) /CreationDate (D:20261119142919+07'00') /Creator (\(unspecified\)) /Keywords () /ModDate (D:20261119142919+07'00') /Producer (ReportLab PDF Library - \(opensource\)) 
-  /Subject (\(unspecified\)) /Title (Makasna Gateway SOP) /Trapped /False
->>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 6 0 R >>
 endobj
 8 0 obj
-<<
-/Count 1 /Kids [ 5 0 R ] /Type /Pages
->>
+<< /Length 5962 >>
+stream
+0.031 0.035 0.047 rg 0 796 595 46 re f
+0.000 0.898 1.000 rg 0 792 595 4 re f
+1.000 1.000 1.000 rg BT /F2 12 Tf 1 0 0 1 40 814 Tm (MAKASNA SRT BROADCAST GATEWAY  |  OPERATIONS SOP \(CONT.\)) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 762 Tm (5. STEP 4: MULTI-DESTINATION FAN-OUT OPTIONS) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 756 m 555 756 l S
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 740 Tm (1. Output with Stream ID \(Auto or Manual\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 727 Tm (MediaMTX UDP 8890. Multiple receivers may pull using read:<stream_id>.) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 710 Tm (2. Output with Passphrase Only \(No Stream ID\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 697 Tm (Dedicated UDP port \(11001+\) with auto-generated AES-128 passphrase.) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 680 Tm (3. Output IP & Port Only \(No Stream ID, No Passphrase\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 667 Tm (Cleartext SRT listener for legacy decoders. Multitrack audio preserved.) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 650 Tm (4. Output as TV Pool \(Fixed Port 13001 - 13020\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 637 Tm (Select an available port from the dropdown. Up to 128 TV callers share 1 port \(no Stream ID, optional passphrase\).) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 620 Tm (5. Output to RTMP) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 607 Tm (Pushes RTMP/RTMPS with Server URL + Stream Key \(auto AAC stereo audio\).) Tj ET
+0.000 0.360 0.500 rg BT /F2 9.3 Tf 1 0 0 1 44 590 Tm (6. Output to External SRT Server \(Caller\)) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.3 Tf 1 0 0 1 54 577 Tm (Pushes SRT caller to a remote IP/domain, port, optional Stream ID & passphrase.) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 552 Tm (6. REMOTE PRODUCTION PORTS \(100 IN / 100 OUT\)) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 546 m 555 546 l S
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 530 Tm (- Quick Setup Batch: Provision 1-100 camera pairs \(IN: 12001-12100, OUT: 12101-12200\) in one click.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 516 Tm (- Select Audio Mode per batch or single port: Multitrack \(All Audio Tracks\) or Single Stereo \(Track 1 / PGM\).) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 502 Tm (- Status badges display MULTITRACK or STEREO PGM alongside LIVE / LISTENING / OFF state.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.6 Tf 1 0 0 1 44 488 Tm (- Each port provides one-click Turn ON/OFF, Show Pass & URL, Copy Params, and Preview controls.) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 464 Tm (7. PRE-AIR BROADCAST CHECKLIST) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 458 m 555 458 l S
+0.120 0.140 0.180 rg BT /F1 8.7 Tf 1 0 0 1 44 442 Tm ([ ] Confirm VPS services are active: mediamtx, makasna-srt-gateway, makasna-dashboard.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.7 Tf 1 0 0 1 44 427 Tm ([ ] Verify encoder push mode matches Route Primary Input \(Stream ID vs Passphrase Only\).) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.7 Tf 1 0 0 1 44 412 Tm ([ ] Confirm incoming video & audio tracks appear online inside SRT Connection Monitor.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.7 Tf 1 0 0 1 44 397 Tm ([ ] Verify Audio Transport Mode is Multitrack Passthrough if carrying M&E / Commentary / IFB.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.7 Tf 1 0 0 1 44 382 Tm ([ ] For TV Pool events, assign a free port from 13001-13020 and share srt://<SERVER_IP>:<PORT>?mode=caller.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.7 Tf 1 0 0 1 44 367 Tm ([ ] Verify egress bandwidth headroom: \(PGM Mbps\) x \(Event count\) x \(Simultaneous TV stations\).) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.7 Tf 1 0 0 1 44 352 Tm ([ ] Test at least one backup/failover source before going live on air.) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 327 Tm (8. OPERATOR COMMAND REFERENCE \(UBUNTU VPS\)) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 321 m 555 321 l S
+0.940 0.950 0.970 rg 40 227 515 94 re f
+0.080 0.120 0.200 rg BT /F3 8.1 Tf 1 0 0 1 48 305 Tm (sudo systemctl status mediamtx makasna-srt-gateway makasna-dashboard) Tj ET
+0.080 0.120 0.200 rg BT /F3 8.1 Tf 1 0 0 1 48 291 Tm (sudo systemctl restart makasna-srt-gateway makasna-dashboard) Tj ET
+0.080 0.120 0.200 rg BT /F3 8.1 Tf 1 0 0 1 48 277 Tm (sudo journalctl -u mediamtx -n 50 --no-pager) Tj ET
+0.080 0.120 0.200 rg BT /F3 8.1 Tf 1 0 0 1 48 263 Tm (sudo journalctl -u makasna-srt-gateway -n 50 --no-pager) Tj ET
+0.080 0.120 0.200 rg BT /F3 8.1 Tf 1 0 0 1 48 249 Tm (sudo ss -ulnp | grep -E '8890|1000|1200|1300') Tj ET
+0.080 0.120 0.200 rg BT /F3 8.1 Tf 1 0 0 1 48 235 Tm (curl -s http://127.0.0.1:9997/v3/paths/list | python3 -m json.tool) Tj ET
+0.040 0.120 0.220 rg BT /F2 12 Tf 1 0 0 1 40 203 Tm (9. QUICK TROUBLESHOOTING) Tj ET
+1.0 w 0.000 0.720 0.820 RG 40 197 m 555 197 l S
+0.120 0.140 0.180 rg BT /F1 8.4 Tf 1 0 0 1 44 181 Tm (- Stream pushed but not visible in Monitor: Check firewall/security group UDP ports and passphrase match.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.4 Tf 1 0 0 1 44 167 Tm (- Hardware encoder rejects Stream ID: Use Option B \(Passphrase Only\) or Remote Production Ports \(12001+\).) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.4 Tf 1 0 0 1 44 153 Tm (- TV decoder only supports IP + Port: Use Option 3 \(IP & Port Only\) or TV Pool \(13001-13020, empty passphrase\).) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.4 Tf 1 0 0 1 44 139 Tm (- Multiple TV stations need the same feed: Assign one TV Pool port \(13001-13020\); up to 128 callers share it.) Tj ET
+0.120 0.140 0.180 rg BT /F1 8.4 Tf 1 0 0 1 44 125 Tm (- Missing secondary audio tracks: Ensure Audio Mode is Multitrack Passthrough and output is SRT \(not RTMP\).) Tj ET
+0.940 0.950 0.970 rg 0 0 595 28 re f
+0.400 0.450 0.520 rg BT /F1 8 Tf 1 0 0 1 40 10 Tm (Makasna SRT Broadcast Gateway v2.0.0  |  Standard Operating Procedure) Tj ET
+0.400 0.450 0.520 rg BT /F2 8 Tf 1 0 0 1 515 10 Tm (Page 2 of 2) Tj ET
+endstream
 endobj
 9 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 2665
->>
-stream
-Gatm=D,]H8(B3a*31k(C3tThcO'>Pl5Z$-"@$7J#<E)[]dQik=i?gjGrUoo,![/[/,$KRiVu)uJYKtZ@+Q>&r5">W=dt.?Q!@!(N#,2A13*g2Z(]V)ib9n$)cjWoR5W;BQckW(*UOoG%V?):I8\1YU[j_qgK6VEf/!<4iblB+V#nfd<-:-YW=7.!a)g8Cch9JA,*]gEH*uq?/ZNkp%JX_DCIVerR"e8rXr5"ZoJ\Sf2daaLIZ7;7L!C8UiU?WjLMCtpk)i`o`+Tc7I+$4U4c](*OcY2[B/=aKuN^hNf`tW:8%k.qB$&'IB2L5RcNbM2)&Ke=BMZ=@u/!;;p__4M.XXSk1;ORk(]](_s?&0V:WaSF*#R4Bi(L]3T!*,6e;cHc0nA3tnW)?f@A#\k_PEe?<.IE`5@!?L7N@nI[qi=6`JuEI1S*Oip5YVq\=jg!NnLM`n<%b"$qVKkUau,s.#ADl5UG5s&`cr?2^/*eJ(Wc6K?cstOji^\ZP,^*haOUpX;3/83cJP\5;Z8rCdP+@7F&E0J=ZQ^JNN!j^VmS[!2Lk:#1;1%8X51;_fk]BN[hh"i6-i9&:D",N31?`Z[m"4;D8XNhFYKSSPq,7?aNE-EC\ZCnVMOJmZ54E,\QS6aF#OqbWIis6_0LPs'_sGR5J=<9ObfrRmBd3t$m+,GjJLE/ZqF"YFP&.%dq!e/^4>p"CB`[a+=!p0gGuF)jAS>t$#n^7G?`G^?1hE=$glA\g/*Qk48'W.DAuXBZ!k&$a_FNb"gTp-,_J0$peV`F2/F2+ZS!DXe'!'nDHdWglXsjl"n$l(/4c3'D&&:(1fjV9UJ&JOim7PnRj;T1h!')pJ#<[I_(8k#^BiLn0;1fJXEdqBU(B"8WiQ)!SAgH(<L/-b;J)/i$Lkhn)I:4^+DFH=J#ZMYC0FUSq,)akERQ!0WC`1NTii>TDEnjH"_c+CL=7'#.o6Y!^ASj%Lgh8;_MMgQLag13dk!L'>VnlR\R>0AUodpE6Fb*=,G"^4V[li*Wf<"]Z4AB1X,8H\.Z+%Vnet:l$#@0tW1%<b%BCj7SFI[;@^]+9=Os*;h/fnaK>@X@mj>i"[s'(Yn]1BfL#P)H(2i>"TibM4\p"rY2[(4MF0^IBkfk:eVYf``]!PZ<846;\,?r$N=o6RZ_H>\HjTdPc[E%n'EB%CsbBq])G+1tOcDAsh]R)L$X1SOfd>,qu!W=`YLjZ:PZMoGH.R;OM]tTpOW)CSP<kRX')C?#T+^r4B8&.ThGu>?7g"c=c6^8Q8o3CEo'oe8ZP*Jo%2<"Aln$8U@-Gl@us4+mT[XQ;f#HX0cm4;F!j6/AZQlr7ZN5!#ET<gu=D:cLTBq!=*o2%9^qUA=+4RMDbo]U3:OQQh&hBRHSS?'gWR,6--,gPT?fZ%:npZk/m%7MVVZkHFq2#PYp#@_sXm^4J:_7JFn9+L7==FW=RDVQ"#&!e9iZOi!HNSr?%5i7s'Y@T,&GlY$K"-Qt3^oMj5+RS.uj6NiH?YT">?[#PmiU3e7TBjd[!*9-VBg[Bs[Mho=hm5$^=q1A;fgd"eRJW%2Ef-m`Tf/ek3L``0@,WPZI2%BF('fpr&J7hj2CsCqQEVa/neLuf:,kQ##'Wqc;G@'gKO@56f&877a07=W=l@:-8>:Bg"SXF4[fRKqV\+tA3e1Hs::HW)dVhC\bJoGa#uRDL4G>/K`a$Ir"O@bX<d6IUQCULd\i`B]e.)?[#Gu`YlnUfJ!&tp1[b`cu(Ip7a[!ZD9lFjbgJtQU17<"16q>CF8"$]dfDeV3J?"H*W?E<nJ:V5AsQt7?8F:u3l.2sQ]!T#["B1cf0#04U&&SP946?7lE.C/^tnt`"N1,++-mrb/7e`km0Tp/YgCr_ieD<nuLl.niGN=AWFV_Fe31B]PZOc@u*[\9RTJfl6WoU6<b:dYpLI$H_Nl/^][0qVX?RuYt]_H"'$!8e5taC?UH'YTC!F7`DHIUiDH\<q,NRcbhYSg`C)3i6:N^lK@2MUD%0&S+g)kS[OT5NNbW!!c/*ZeMp,qgIWJa5f'G1?JHiZ`YL$P,2gqR/J._YSW+$U0p35:l0^BV4B6tR`/As0lok2aWWVrSdQG/+tVYTji5@Ko&BWIrlun+]o:]mX'8pulu<^EDH_bkec7[BJS7M?bU73n=PeG?IXh=;JRrhsL>_KR@@F^$PeHErOVlKg\MWJ^<QghefJX/5'KGT3hg"<_iHG4-CmOTR%+1-H`Gua39i`i&bTQ\i!edaOS\ah`+P\rC[T7jUpm\*O\P0\TYk+j@.S_sQ@J^F<J!Be0aH&9*cVG*T<6HtJa!JC.54_mfW+K\"^ch)]S3/HLd``5l=stJ)')O,:mtT-o\i^m>.s[SE`s>PZansXNRg']cCm:5]d]aB:qbHrH%==Da&FT&Zo&TlpTI!+XpZK70@qQ0n(:W>7Mm5Pi%.Q=>;EVFX\<N<,Pk"f\(%fGsTI32`+E*>jGtik2"pH2$$:GRkpJ+1_<YpL8R(,\AENi_ARdmA#XUDr%H6#+@>Y:1(K.gLo_FpCL/Fpl<9(*jVP,>F@J+hkJ_D\%Bk)U0S<e8"B=Pkl5<P_m_q%ir0'(ClBk)s.c2[fDf/t9MTo2cHV$JC8*%6mj4a(pDtJF=Hg(S.KZk^[B93Y-L#_Kn;'Ydm6^><E*+rs+J0nM1~>endstream
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R >> >> /Contents 8 0 R >>
 endobj
 xref
 0 10
 0000000000 65535 f 
-0000000061 00000 n 
-0000000112 00000 n 
-0000000219 00000 n 
-0000000331 00000 n 
-0000000408 00000 n 
-0000000611 00000 n 
-0000000679 00000 n 
-0000000984 00000 n 
-0000001043 00000 n 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000127 00000 n 
+0000000197 00000 n 
+0000000272 00000 n 
+0000000340 00000 n 
+0000007856 00000 n 
+0000008002 00000 n 
+0000014016 00000 n 
 trailer
-<<
-/ID 
-[<f6f8dc5a63088e36125e666ae6706666><f6f8dc5a63088e36125e666ae6706666>]
-% ReportLab generated PDF document -- digest (opensource)
-
-/Info 7 0 R
-/Root 6 0 R
-/Size 10
->>
+<< /Size 10 /Root 1 0 R >>
 startxref
-3799
+14162
 %%EOF
