@@ -36,19 +36,36 @@
 ## Core Capabilities
 
 ### 1. Ingest, Failover & Supervision
-* **Input Modes:** `SRT Caller`, authenticated `SRT Listener` (MediaMTX-generated per-route ingest path), `Direct Stream` (HLS, RTMP, RTSP, HTTP-TS, plus supported web live URLs via `yt-dlp`), `Server RTMP` (`:1935` with generated stream key plus per-client credentials), plus API support for `SRT Rendezvous`, `Local MediaMTX`, and `UDP`.
-* **Hot-Standby Failover:** Independent Primary and Secondary inputs with `Auto Failover` or `Manual Switch` policies, exponential backoff circuit breaker, and automatic `STANDBY_SLATE` (`sls-slate.service`) idle-graphics fallback when sources go offline.
+* **Guided Input Options (Primary & Secondary):**
+  * **A. Push to Server with Stream ID (`srt_listener`):** MediaMTX-backed SRT ingest on `UDP 8890`. Stream ID can be entered manually or auto-generated; clicking **Generate** also creates a secure passphrase automatically.
+  * **B. Push to Server with Passphrase (`srt_passphrase`):** Dedicated SRT listener port (`UDP 10001–11000`) with **no Stream ID** required — ideal for hardware encoders that only accept IP + Port + Passphrase. Uses native SRT (MPEG-TS) loopback to preserve all audio codecs and multitrack audio.
+  * **C. Pull from External Server (`external_input`):** Pull **SRT**, **RTMP/RTMPS**, or **HLS (.m3u8)** from another server.
+  * **D. Pull from YouTube / Streaming Media / Local Playback (`direct_url` / `local_playback`):** Pull public YouTube Live / web live URLs (`yt-dlp`), direct HLS/RTMP/RTSP feeds, or local MediaMTX paths.
+  * Legacy `srt_caller`, `rtmp_server`, `srt_rendezvous`, `local_stream`, and `udp` routes remain supported.
+* **Broadcast Audio & Multitrack Settings:** Choose **Multitrack Passthrough** (preserve all discrete audio tracks: PGM, M&E, Commentary, IFB), **Single Program Mix** (Track 1 / Stereo L+R), or **Custom Track Routing** per destination, with expected track presets (`Auto-Detect`, `2`, `4`, `8`, `16` tracks).
+* **Hot-Standby Failover:** Independent Primary and Secondary inputs with `Auto Failover` or `Manual Switch` policies, exponential backoff circuit breaker, and automatic `STANDBY_SLATE` fallback when sources go offline.
 * **Live Probing (`ffprobe`):** Inspect codecs, resolution, and audio streams before starting a route.
-* **Multi-Worker Leader IPC:** Gunicorn runs `--workers 3 --threads 4 --worker-class gthread` so HLS/WHEP proxies stay non-blocking while a single elected supervisor leader coordinates FFmpeg lifecycles, SLS telemetry, and event logs over Unix socket RPC.
+* **Multi-Worker Leader IPC:** Gunicorn runs `--workers 3 --threads 4 --worker-class gthread` so HLS/WHEP proxies stay non-blocking while a single elected supervisor leader coordinates FFmpeg lifecycles and event logs over Unix socket RPC.
 
 ### 2. Multi-Destination Fan-Out & Transcoding
-* **Egress Targets:** Simultaneous fan-out to external `SRT Caller`, authenticated MediaMTX SRT output paths (`:8890`), `Direct SRT Local`, and `RTMP / RTMPS`.
-* **Zero-Copy & Video Processing:** Default `-c:v copy` passthrough, or optional transcoding (`libx264`/codec, bitrate, scaling `1080p`/`720p`/`576p`/`480p`, `bwdif` deinterlace, FPS conversion).
-* **Audio Track & Channel Mapping:** Multi-track selection (`audio_track`) and fixed stereo/mono channel mappings (`ch1_ch2`, `ch3_ch4`, `ch5_ch6`, `ch7_ch8`, `ch1_mono`–`ch4_mono`). Arbitrary FFmpeg filter expressions are not accepted from API input. RTMP/FLV outputs use AAC transcoding.
-* **Legacy SLS retirement:** SLS `12105` and raw FFmpeg listener ports `12106–12150` are retired from public distribution. Receivers must use individual credentials and authenticated MediaMTX `read:` Stream IDs.
+* **6 Egress Targets (Step 4: Destinations):**
+  1. **Output with Stream ID (`srt_listener`):** Manual or auto-generated Stream ID on MediaMTX `UDP 8890`.
+  2. **Output with Passphrase Only (`srt_passphrase`):** Auto-generated AES-128 passphrase, no Stream ID (`UDP 11001–11999`), multitrack audio passthrough.
+  3. **Output IP & Port Only (`ip_port_only`):** Cleartext SRT listener with no Stream ID and no passphrase for legacy hardware decoders (`UDP 11001–11999`), multitrack audio passthrough.
+  4. **Output as TV Pool (`tv_pool`):** Dedicated non-overlapping port list (`TV Pool 01–20` on **`UDP 13001–13020`**) backed by **`srt_tvpool_relay.py`** — accepts up to **128 simultaneous SRT callers on a single UDP port** with no Stream ID required, optional passphrase, and lossless MPEG-TS / multitrack audio fan-out. Live availability is served by `GET /api/tv-pool/ports` to prevent port collisions.
+  5. **Output to RTMP (`rtmp`):** RTMP/RTMPS push URL + Stream Key (auto AAC audio).
+  6. **Output to External SRT Server (`srt_caller`):** Push SRT caller to a remote IP/domain and port.
+* **Zero-Copy & Video Processing:** Default `-c:v copy` passthrough, or optional transcoding (`libx264`/`libx265`, bitrate, scaling `1080p`/`720p`/`576p`/`480p`, `bwdif` deinterlace, FPS conversion).
+* **Audio Routing & Multitrack Selection:** `All Tracks / Multitrack Passthrough` (`-map 0:a?` on SRT/UDP/RTSP), discrete track selection (`Track 1 / 2 / 3 Only`), stereo pairs (`Ch 1–2`, `Ch 3–4`, `Ch 5–6`, `Ch 7–8`), and mono mixes (`Ch 1–4`). RTMP/FLV outputs automatically fall back to a single stereo track.
 
-### 3. Operations Console & Security
-* **Web UI:** `Overview` (live CPU/RAM/network chart, inbound/egress connections, recent events), `Routes` (interactive SVG Topology + List view, Route Inspector, 5-step Guided Route Wizard, Clone/Restart/Switch Source), `Event Log`, and `Settings` (MediaMTX SRT port, multi-operator accounts, SOP PDF download).
+### 3. Dedicated SRT & Remote Production Ports (`srt_gateway.py` + `srt_tvpool_relay.py`)
+* **Native SRT (MPEG-TS) Loopback:** `srt_gateway.py` bridges dedicated SRT ports and MediaMTX using native SRT MPEG-TS over loopback (avoiding RTSP SDP negotiation failures on broadcast audio tracks) with `-map 0:v? -map 0:a? -c copy` for multitrack preservation.
+* **Remote Production Ports (100 IN / 100 OUT):** Separate pool (`12001–12100` IN, `12101–12200` OUT) with **Quick Setup Multi-Camera Batch** provisioning, per-port ON/OFF toggles, and selectable **Audio Mode** (`Multitrack` vs `Single Stereo PGM`) with live status badges.
+* **TV Pool Multi-Client Fan-Out Relay (`srt_tvpool_relay.py`):** Zero-dependency Python relay calling the system `libsrt` library via `ctypes`. Fans out verbatim 1316-byte MPEG-TS packets to up to 128 simultaneous callers per TV Pool port (`13001–13020`), with non-blocking per-client send isolation so a slow/disconnected decoder never stalls other TV stations.
+
+### 4. Operations Console & Security
+* **Web UI (English Broadcast Terminology):** `Overview` (live CPU/RAM/network chart, inbound/egress connections, recent events), `Routes` (interactive SVG Topology + List view, Route Inspector, 5-step Guided Route Wizard), `Ports` (Dedicated Standard Ports & Remote Production 100 IN / 100 OUT with Audio Mode), `Event Log`, `Streaming Access`, and `Settings`.
+* **Streamlined Codebase:** The unused Timecode and Remote Production Monitor pages (along with 18 unused `clock_service` / `vmix_*` / `timestamp_analysis` / `gateway_*` modules and their tests) have been removed.
 * **Preview & Diagnostics:** Admin-only WebRTC (WHEP) and fMP4 HLS previews, plus revocable per-route Private Monitor Links with custom expiry for public HLS and WebRTC playback. Link tokens are stored as hashes and grant access to one route only. Treat each link as a password and share only over HTTPS. ICMP ping diagnostics (`/api/diagnostics/ping`) and authenticated diagnostic details (`/diag`).
 * **First-Run Setup & Auth:** `/setup` wizard stores PBKDF2-hashed operator credentials in `auth_config.json` (`0600`).
 * **Dashboard Hardening:** all browser state-changing requests require session-bound CSRF tokens; login attempts are rate-limited (5 failures per 15 minutes per IP/account key) in `security_state.sqlite3` (`0600`). Operator sessions use a 30-minute idle timeout and a 12-hour absolute timeout, or 7 days with Remember Me. Password changes revoke existing sessions. A stable `SECRET_KEY` of at least 32 characters is mandatory across all Gunicorn workers.
@@ -59,29 +76,23 @@
 * **Monitoring & Recovery:** Authenticated `/api/system/health` reports SQLite integrity checks and supervisor availability. The supervisor uses bounded shutdown handling for FFmpeg process groups, flushes event state, and checkpoints SQLite WAL databases on clean exit. Operations documentation covers coordinated state/log backup, restore, and post-recovery verification.
 
 
-### 4. Universal Master Timecode Foundation (Batch 13R)
-* **Generic Production Reference:** SQLite-backed UTC epoch with a host monotonic anchor, shared across Gunicorn workers. It is sport-agnostic and intended as a common reference for live production systems.
-* **Rational Frame Rate:** Configurable numerator/denominator (default `50/1`), frame index, session ID, revision, and audit history. A new production session creates a new epoch.
-* **Recovery:** A host reboot invalidates the previous monotonic anchor; the service starts a new time epoch and records the transition rather than pretending continuity.
-* **API:** Authenticated `GET/POST /api/timecode` and `GET /api/timecode/audit`. Mutating calls require an authenticated operator session and CSRF token.
-* **Important Limitation:** This is a Makasna master reference clock, not SMPTE LTC/VITC, not a camera capture timestamp, and not SRT metadata injection. Each camera/video stream still needs trustworthy frame timestamps that can be related to this epoch. vMix integration, Jakarta buffering, frame matching, and DeckLink validation are separate future work.
-
----
-
 ## Network Port Allocation
 
 | Port | Protocol | Service | Purpose |
 |:---:|:---:|:---|:---|
 | **8080** | TCP | Makasna Dashboard (Gunicorn) | Web UI, REST API, HLS & WHEP reverse proxy |
-| **8890** | UDP | MediaMTX SRT | Primary SRT ingest (`publish:`) and egress (`read:`) |
+| **8890** | UDP | MediaMTX SRT | Primary native SRT ingest (`publish:`) and egress (`read:`) with Stream ID |
+| **10001–11000** | UDP | Dedicated SRT Gateway (IN) | Passphrase-only / no-Stream-ID publish ports (multitrack MPEG-TS) |
+| **11001–11999** | UDP | Dedicated SRT Gateway (OUT) | Passphrase-only / IP+Port-only single-peer read ports |
+| **12001–12100** | UDP | Remote Production Ports (IN) | 100 dedicated camera ingest ports (Multitrack / Single Stereo) |
+| **12101–12200** | UDP | Remote Production Ports (OUT) | 100 dedicated return/output ports (Multitrack / Single Stereo) |
+| **13001–13020** | UDP | TV Pool Multi-Client Relay | 20 non-overlapping TV Pool ports (`srt_tvpool_relay.py`, up to 128 simultaneous callers per port, no Stream ID required) |
 | **1935** | TCP | MediaMTX RTMP | RTMP ingest |
 | **8554** | TCP | MediaMTX RTSP | Internal/local RTSP stream relay |
 | **8888** | TCP | MediaMTX HLS | Localhost only; accessed through Private Monitor proxy |
 | **8889** | TCP | MediaMTX WHEP | Localhost only; signaling accessed through Private Monitor proxy |
 | **8189** | UDP | MediaMTX WebRTC ICE | Public WebRTC media transport after authorized WHEP negotiation |
 | **9997** | TCP | MediaMTX Control API | Localhost-only (`127.0.0.1`) telemetry and config API |
-| **12105** | UDP | Legacy SLS | Retired; do not expose |
-| **12106–12150** | UDP | Legacy FFmpeg listeners | Retired; do not expose |
 
 ---
 
