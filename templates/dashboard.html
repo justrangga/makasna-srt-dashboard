@@ -1800,6 +1800,42 @@ select.filter-select option {
   }
 }
 
+/* Lightweight non-blocking copy toast */
+#mk-copy-toast {
+  position: fixed;
+  right: 20px;
+  bottom: 24px;
+  z-index: 10050;
+  background: #141816;
+  color: #f4f4f4;
+  border: 1px solid rgba(112, 232, 75, 0.45);
+  border-radius: 8px;
+  padding: 10px 14px;
+  font: 600 12.5px/1.35 Inter, sans-serif;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  transform: translateY(10px);
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  max-width: min(320px, calc(100vw - 32px));
+}
+#mk-copy-toast.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+#mk-copy-toast.is-error {
+  border-color: rgba(239, 68, 68, 0.55);
+}
+@media (max-width: 1024px) {
+  #mk-copy-toast {
+    right: 14px;
+    left: 14px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    text-align: center;
+    max-width: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .overview-live-dot,
   .srt-connection-toast {
@@ -3485,21 +3521,68 @@ function copyServerIngestUrl(streamId) {
   openConnectionUrlsModal(streamId);
 }
 
-function copyTextDirect(text, label) {
-  if (!text) return;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(() => {
-      if (typeof showToast === 'function') {
-        showToast(`${label || 'Text'} copied: ${text}`, 'success');
-      } else {
-        alert(`${label || 'Text'} copied to clipboard:\n${text}`);
-      }
-    }).catch(() => {
-      prompt('Copy this text:', text);
-    });
-  } else {
-    prompt('Copy this text:', text);
+let _copyToastTimer = null;
+function showCopyToast(message, isError = false) {
+  let el = document.getElementById('mk-copy-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'mk-copy-toast';
+    el.setAttribute('role', 'status');
+    el.setAttribute('aria-live', 'polite');
+    document.body.appendChild(el);
   }
+  el.textContent = message;
+  el.classList.toggle('is-error', Boolean(isError));
+  el.classList.add('is-visible');
+  clearTimeout(_copyToastTimer);
+  _copyToastTimer = setTimeout(() => { el.classList.remove('is-visible'); }, 2000);
+}
+
+function _fallbackExecCopy(text) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.setAttribute('readonly', '');
+  ta.style.cssText = 'position:fixed;top:-9999px;left:-9999px;opacity:0;pointer-events:none;';
+  document.body.appendChild(ta);
+  ta.select();
+  ta.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  document.body.removeChild(ta);
+  return ok;
+}
+
+async function smartCopyText(text, btnEl = null, label = 'Copied to clipboard') {
+  if (!text || text === '--') return false;
+  let ok = false;
+  if (navigator.clipboard && window.isSecureContext && navigator.clipboard.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch (e) {
+      ok = _fallbackExecCopy(text);
+    }
+  } else {
+    ok = _fallbackExecCopy(text);
+  }
+  if (ok) {
+    if (btnEl && btnEl.dataset && !btnEl.dataset.copyOrig) {
+      btnEl.dataset.copyOrig = btnEl.textContent;
+      btnEl.textContent = 'Copied';
+      setTimeout(() => {
+        btnEl.textContent = btnEl.dataset.copyOrig || 'Copy';
+        delete btnEl.dataset.copyOrig;
+      }, 1500);
+    }
+    showCopyToast(label || 'Copied to clipboard');
+  } else {
+    showCopyToast('Copy failed. Please copy manually.', true);
+  }
+  return ok;
+}
+
+function copyTextDirect(text, label) {
+  return smartCopyText(text, null, `${label || 'Text'} copied`);
 }
 
 function openConnectionUrlsModal(optStreamId, optTab) {
@@ -3605,19 +3688,7 @@ function refreshEndpointUrls(rawName) {
 function copyInputVal(id, label) {
   const el = document.getElementById(id);
   if (!el || !el.value) return;
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(el.value).then(() => {
-      if (typeof showToast === 'function') {
-        showToast(`${label || 'Copied'}: ${el.value}`, 'success');
-      } else {
-        alert(`${label || 'Copied'}:\n${el.value}`);
-      }
-    }).catch(() => {
-      prompt('Copy this URL:', el.value);
-    });
-  } else {
-    prompt('Copy this URL:', el.value);
-  }
+  return smartCopyText(el.value, null, `${label || 'URL'} copied`);
 }
 
 function formatSeconds(secs) {
@@ -4727,17 +4798,8 @@ function updateRtmpDisplay(prefix) {
   if (fullDisplay) fullDisplay.textContent = keyVal ? `${server}/${keyVal}` : `${server}/--`;
 }
 
-function copyToClipboard(text) {
-  if (!text || text === '--') return;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(text).then(() => {
-      alert('Copied to clipboard: ' + text);
-    }).catch(() => {
-      prompt('Copy to clipboard: Ctrl+C, Enter', text);
-    });
-  } else {
-    prompt('Copy to clipboard: Ctrl+C, Enter', text);
-  }
+function copyToClipboard(text, btnEl) {
+  return smartCopyText(text, btnEl || null, 'Copied to clipboard');
 }
 
 function updateDestinationsEmptyState() {
@@ -6026,14 +6088,14 @@ async function revealRemoteProdPass(ep, targetEl, btnEl) {
     row1.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px';
     row1.innerHTML = `<span style="color:var(--muted)">Passphrase:</span><code style="color:#34d399;user-select:all">${gatewayEscape(pass)}</code>`;
     const cp1 = document.createElement('button'); cp1.type = 'button'; cp1.className = 'btn-mini'; cp1.textContent = 'Copy Pass';
-    cp1.onclick = async () => { try { await navigator.clipboard.writeText(pass); cp1.textContent = 'Copied'; setTimeout(() => { cp1.textContent = 'Copy Pass'; }, 1500); } catch (e) { prompt('Copy Passphrase:', pass); } };
+    cp1.onclick = () => smartCopyText(pass, cp1, 'Passphrase copied');
     row1.appendChild(cp1);
 
     const row2 = document.createElement('div');
     row2.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap';
     row2.innerHTML = `<span style="color:var(--muted)">SRT URL:</span><code style="color:#38bdf8;word-break:break-all;user-select:all">${gatewayEscape(srtUrl)}</code>`;
     const cp2 = document.createElement('button'); cp2.type = 'button'; cp2.className = 'btn-mini'; cp2.textContent = 'Copy URL';
-    cp2.onclick = async () => { try { await navigator.clipboard.writeText(srtUrl); cp2.textContent = 'Copied'; setTimeout(() => { cp2.textContent = 'Copy URL'; }, 1500); } catch (e) { prompt('Copy SRT URL:', srtUrl); } };
+    cp2.onclick = () => smartCopyText(srtUrl, cp2, 'SRT URL copied');
     row2.appendChild(cp2);
 
     targetEl.append(row1, row2);
@@ -6061,9 +6123,8 @@ async function copyRemoteProdParams(ep, btnEl) {
       `SRT Passphrase: ${pass}`,
       `SRT URL: ${srtUrl}`
     ].join('\n');
-    try { await navigator.clipboard.writeText(text); if (btnEl) { const o = btnEl.textContent; btnEl.textContent = 'Copied!'; setTimeout(() => { btnEl.textContent = o; }, 1500); } }
-    catch (e) { prompt('Copy Remote Production Params:', text); }
-  } catch (err) { alert(err.message || 'Could not copy parameters.'); }
+    await smartCopyText(text, btnEl, 'Remote Production params copied');
+  } catch (err) { showCopyToast(err.message || 'Could not copy parameters.', true); }
 }
 
 async function loadRemoteProdPorts() {
@@ -6233,7 +6294,7 @@ async function createRemoteProdBatch() {
     bar.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap';
     bar.innerHTML = `<b style="color:#34d399">Production "${gatewayEscape(data.name)}" created (${data.camera_count} IN + ${data.camera_count} OUT · ${gatewayEscape(audioLabel)})</b>`;
     const cpAll = document.createElement('button'); cpAll.type='button'; cpAll.className='btn-primary'; cpAll.textContent='Copy All Camera URLs';
-    cpAll.onclick = async () => { try { await navigator.clipboard.writeText(fullText); cpAll.textContent='Copied!'; setTimeout(()=>{cpAll.textContent='Copy All Camera URLs';},1500); } catch(e){ prompt('Copy All Camera URLs:', fullText); } };
+    cpAll.onclick = () => smartCopyText(fullText, cpAll, 'All camera URLs copied');
     bar.appendChild(cpAll);
     const pre = document.createElement('pre');
     pre.style.cssText = 'white-space:pre-wrap;overflow-wrap:anywhere;margin:0;max-height:260px;overflow:auto;font-size:11.5px';
@@ -6335,14 +6396,9 @@ async function copyGatewayParams(ep, btnEl) {
     const data = await api(`/api/srt-gateway/endpoints/${encodeURIComponent(ep.id)}/passphrase`);
     const pass = data.passphrase || '';
     const text = formatGatewayParams(ep, pass);
-    try {
-      await navigator.clipboard.writeText(text);
-      if (btnEl) { const old = btnEl.textContent; btnEl.textContent = 'Copied!'; setTimeout(() => { btnEl.textContent = old; }, 1500); }
-    } catch (e) {
-      prompt('Copy SRT Parameters:', text);
-    }
+    await smartCopyText(text, btnEl, 'SRT parameters copied');
   } catch (err) {
-    alert(err.message || 'Could not copy parameters.');
+    showCopyToast(err.message || 'Could not copy parameters.', true);
   }
 }
 
@@ -6376,8 +6432,7 @@ async function revealGatewayPassphrase(endpointId, targetEl, btnEl, ep) {
     copyPassBtn.textContent = 'Copy Pass';
     copyPassBtn.style.cssText = 'padding:2px 7px;font-size:10px';
     copyPassBtn.onclick = async () => {
-      try { await navigator.clipboard.writeText(pass); copyPassBtn.textContent = 'Copied'; setTimeout(() => { copyPassBtn.textContent = 'Copy Pass'; }, 1500); }
-      catch (e) { prompt('Copy SRT Passphrase:', pass); }
+      await smartCopyText(pass, copyPassBtn, 'Passphrase copied');
     };
     passRow.append(label, code, copyPassBtn);
 
@@ -6395,8 +6450,7 @@ async function revealGatewayPassphrase(endpointId, targetEl, btnEl, ep) {
     copyUrlBtn.textContent = 'Copy URL';
     copyUrlBtn.style.cssText = 'padding:2px 7px;font-size:10px';
     copyUrlBtn.onclick = async () => {
-      try { await navigator.clipboard.writeText(srtUrl); copyUrlBtn.textContent = 'Copied'; setTimeout(() => { copyUrlBtn.textContent = 'Copy URL'; }, 1500); }
-      catch (e) { prompt('Copy SRT URL:', srtUrl); }
+      await smartCopyText(srtUrl, copyUrlBtn, 'SRT URL copied');
     };
     urlRow.append(urlLabel, urlCode, copyUrlBtn);
 
