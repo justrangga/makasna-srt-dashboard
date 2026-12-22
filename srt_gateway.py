@@ -23,6 +23,14 @@ PYTHON = os.environ.get('PYTHON_BIN', '/usr/bin/python3')
 TV_POOL_PORT_MIN = int(os.environ.get('MAKASNA_TV_POOL_PORT_MIN', '13001'))
 TV_POOL_PORT_MAX = int(os.environ.get('MAKASNA_TV_POOL_PORT_MAX', '13020'))
 REMOTE_PROD_LOOPBACK_LATENCY_MS = max(20, min(500, int(os.environ.get('MAKASNA_REMOTE_PROD_LOOPBACK_LATENCY_MS', '30'))))
+_flush_env = os.environ.get('MAKASNA_REMOTE_PROD_FLUSH_PACKETS', '').strip().lower()
+if _flush_env in ('1', 'true', 'yes', 'on'):
+    REMOTE_PROD_FLUSH_PACKETS = True
+elif _flush_env in ('0', 'false', 'no', 'off'):
+    REMOTE_PROD_FLUSH_PACKETS = False
+else:
+    # On 1-vCPU hosts, skip per-packet flush syscalls to reduce scheduling overhead.
+    REMOTE_PROD_FLUSH_PACKETS = (os.cpu_count() or 1) >= 2
 POLL = max(1, min(10, int(os.environ.get('MAKASNA_SRT_GATEWAY_POLL', '2'))))
 _handlers = [logging.StreamHandler()]
 try:
@@ -85,7 +93,10 @@ def command_for(ep, low_latency=False):
             raise ValueError('invalid endpoint latency')
     public_latency_us = public_latency_ms * 1000
     loopback_opts = f"&latency={REMOTE_PROD_LOOPBACK_LATENCY_MS * 1000}" if low_latency else ""
-    mpegts_ll_opts = ['-muxdelay', '0', '-flush_packets', '1'] if low_latency else []
+    if low_latency:
+        mpegts_ll_opts = ['-muxdelay', '0'] + (['-flush_packets', '1'] if REMOTE_PROD_FLUSH_PACKETS else [])
+    else:
+        mpegts_ll_opts = []
     phrase = str(ep.get('passphrase') or '').strip()
     if phrase:
         if not (10 <= len(phrase) <= 79 and all(ch.isalnum() or ch in '-_' for ch in phrase)):

@@ -74,6 +74,35 @@ done
 chown root:root "${ENV_FILE}"
 chmod 600 "${ENV_FILE}"
 
+# Apply safe UDP socket buffer tuning for SRT hosts (sized safely for 1 GB RAM VPSes).
+if [[ -f "${APP_DIR}/config/99-makasna-srt.conf" ]]; then
+  install -m 644 "${APP_DIR}/config/99-makasna-srt.conf" /etc/sysctl.d/99-makasna-srt.conf
+  sysctl -p /etc/sysctl.d/99-makasna-srt.conf >/dev/null || true
+fi
+
+# Auto-tune low-spec VPS (<= 1 vCPU or <= 1200 MB RAM): fewer Gunicorn workers and optional swap safety net.
+TOTAL_CPUS="$(nproc 2>/dev/null || echo 1)"
+TOTAL_MEM_MB="$(awk '/MemTotal:/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 1024)"
+DROPIN_DIR="/etc/systemd/system/makasna-dashboard.service.d"
+if [[ "${TOTAL_CPUS}" -le 1 || "${TOTAL_MEM_MB}" -le 1200 ]]; then
+  echo "Detected low-spec VPS (${TOTAL_CPUS} vCPU, ${TOTAL_MEM_MB} MB RAM); applying low-overhead dashboard tuning."
+  install -d -m 755 "${DROPIN_DIR}"
+  cat > "${DROPIN_DIR}/low-spec.conf" <<'EOF'
+[Service]
+ExecStart=
+ExecStart=/srv/makasna-dashboard/.venv/bin/gunicorn --workers 1 --threads 4 --worker-class gthread --bind 0.0.0.0:${PORT} app:app
+EOF
+  SWAP_TOTAL_KB="$(awk '/SwapTotal:/ {print $2}' /proc/meminfo 2>/dev/null || echo 0)"
+  FREE_DISK_MB="$(df -Pm / | awk 'NR==2 {print $4}' 2>/dev/null || echo 0)"
+  if [[ "${SWAP_TOTAL_KB}" -eq 0 && ! -e /swapfile && "${FREE_DISK_MB}" -ge 4096 ]]; then
+    echo "Creating 1G /swapfile as an OOM safety net (vm.swappiness=10)..."
+    (fallocate -l 1G /swapfile || dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none) && chmod 600 /swapfile && mkswap /swapfile >/dev/null && swapon /swapfile
+    grep -q '^/swapfile ' /etc/fstab || echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  fi
+elif [[ -f "${DROPIN_DIR}/low-spec.conf" ]]; then
+  rm -f "${DROPIN_DIR}/low-spec.conf"
+fi
+
 install -m 644 "${APP_DIR}/systemd/makasna-dashboard.service" /etc/systemd/system/makasna-dashboard.service
 install -m 644 "${APP_DIR}/systemd/makasna-srt-gateway.service" /etc/systemd/system/makasna-srt-gateway.service
 systemctl daemon-reload
