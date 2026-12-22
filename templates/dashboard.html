@@ -1696,7 +1696,30 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
 }
 #route-form select.form-control,
 .dest-card select.form-control {
-  padding-right: 28px;
+  padding-right: 38px;
+}
+
+/* Uniform custom chevron spacing for all dropdowns across the dashboard */
+select.form-control,
+select.filter-select,
+.dest-mode-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a1a8b3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 12px 12px;
+  padding-right: 38px !important;
+  cursor: pointer;
+}
+select.form-control::-ms-expand,
+select.filter-select::-ms-expand {
+  display: none;
+}
+select.form-control option,
+select.filter-select option {
+  background-color: #141618;
+  color: #f4f4f4;
 }
 #route-form .form-group,
 .dest-card .form-group {
