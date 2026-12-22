@@ -1441,6 +1441,256 @@ body{height:100vh;height:100dvh;min-height:100vh;min-height:100dvh}
 @keyframes srtToastIn{from{opacity:0;transform:translateX(-12px)}to{opacity:1;transform:translateX(0)}}
 @media(max-width:1024px){ #srt-connection-toast-stack{left:14px;bottom:calc(70px + env(safe-area-inset-bottom,0px));width:min(380px,calc(100vw - 28px))} }
 
+/* === Responsive & Button Overlap Fixes (Cascade-Safe) === */
+:is(button, a[href], select, summary, [role="button"]) {
+  cursor: pointer;
+}
+:is(button, a[href], input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #70e84b;
+  outline-offset: 2px;
+}
+
+/* Desktop/Laptop: prevent route table actions from overlapping or overflowing */
+.action-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  white-space: normal;
+  min-width: 170px;
+  max-width: 340px;
+}
+.action-group .btn-icon {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+.table-container {
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Ports & Remote Production endpoint rows */
+.rp-ep-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.rp-ep-info {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rp-ep-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.rp-ep-actions .btn-mini,
+.rp-ep-actions .btn-danger,
+.rp-ep-actions a.btn-mini {
+  min-height: 32px;
+  padding: 5px 10px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  border-radius: 6px;
+  line-height: 1.2;
+}
+#ports-endpoint-list > div,
+#rp-port-list > div {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+/* Tablet & Mobile (<= 1024px): ensure bottom-nav never covers workspace content */
+@media (max-width: 1024px) {
+  .workspace {
+    padding: 16px 14px calc(92px + env(safe-area-inset-bottom, 16px)) 14px !important;
+  }
+  .bottom-nav {
+    display: flex !important;
+    height: auto !important;
+    min-height: 62px !important;
+    padding: 4px 4px calc(4px + env(safe-area-inset-bottom, 0px)) 4px !important;
+    gap: 2px;
+  }
+  .bottom-nav-item {
+    min-height: 48px !important;
+    min-width: 0 !important;
+    padding: 4px 2px !important;
+    font-size: 10px !important;
+  }
+  .bottom-nav-item span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .rt-list-layout .table-container,
+  #view-routes > .table-container {
+    display: none !important;
+  }
+  .mobile-routes-list {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+  .route-card-actions {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .route-card-actions button {
+    min-height: 44px !important;
+    white-space: normal !important;
+    text-align: center !important;
+    line-height: 1.2 !important;
+    padding: 8px 10px !important;
+  }
+  .route-card-actions .btn-danger {
+    grid-column: 1 / -1 !important;
+  }
+  .rp-ep-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rp-ep-actions .btn-mini,
+  .rp-ep-actions .btn-danger,
+  .rp-ep-actions a.btn-mini {
+    min-height: 44px !important;
+    width: 100%;
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+  }
+  .rp-ep-actions .btn-danger {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Phones (<= 700px): clean stacked shell header & generous touch targets */
+@media (max-width: 700px) {
+  .top-nav.mk-shell-header {
+    height: auto !important;
+    min-height: 60px !important;
+    padding: 10px 12px !important;
+    gap: 8px 10px !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+  }
+  .mk-page-heading {
+    flex: 1 1 160px;
+    min-width: 0;
+  }
+  .mk-page-heading h1 {
+    font-size: clamp(18px, 5vw, 22px) !important;
+    line-height: 1.15 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mk-page-heading p {
+    font-size: 11px !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mk-header-actions {
+    flex: 0 0 auto;
+    height: auto !important;
+    gap: 8px !important;
+    margin-left: auto;
+    flex-wrap: nowrap !important;
+  }
+  .mk-system-status {
+    height: 32px !important;
+    min-width: 0 !important;
+    padding: 0 10px !important;
+    font-size: 10px !important;
+    gap: 6px !important;
+  }
+  .mk-notification-wrap {
+    padding-right: 6px !important;
+    border-right: 0 !important;
+  }
+  .mk-notification-button {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  .mk-user-menu {
+    min-height: 40px !important;
+    gap: 6px !important;
+  }
+  .mk-user-menu > span:not(.mk-user-avatar) {
+    display: none;
+  }
+  .mk-user-dropdown {
+    right: 0 !important;
+    max-width: calc(100vw - 24px) !important;
+  }
+  .workspace {
+    padding: 12px 10px calc(92px + env(safe-area-inset-bottom, 16px)) 10px !important;
+  }
+  .mk-operation-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .modal-footer {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  .modal-footer button {
+    min-height: 44px !important;
+    width: 100% !important;
+  }
+  .route-wizard-actions {
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+  }
+  .route-wizard-actions button {
+    min-height: 44px !important;
+    flex: 1 1 auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .mk-system-status span {
+    display: none;
+  }
+  .mk-system-status {
+    width: 32px !important;
+    padding: 0 !important;
+  }
+  .mk-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .mk-operation-grid button {
+    min-height: 56px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overview-live-dot,
+  .srt-connection-toast {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
 </style>
   <link rel="stylesheet" href="/static/routes-topology.css">
 </head>
@@ -5728,8 +5978,9 @@ async function loadRemoteProdPorts() {
       const row = document.createElement('div');
       row.style.cssText = 'background:var(--bg);padding:12px;border:1px solid var(--border);border-radius:8px;font-size:12px';
       const top = document.createElement('div');
-      top.style.cssText = 'display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap';
+      top.className = 'rp-ep-top';
       const info = document.createElement('div');
+      info.className = 'rp-ep-info';
       const liveReady = Boolean(ep.live?.ready);
       const badge = !ep.enabled
         ? '<span style="padding:2px 7px;border-radius:999px;font-size:10.5px;background:rgba(156,163,175,.15);color:#9ca3af;font-weight:600">OFF (RESERVED)</span>'
@@ -5747,7 +5998,7 @@ async function loadRemoteProdPorts() {
         <div style="color:var(--muted);margin-top:3px;font-family:monospace;font-size:11px">Stream URL: ${gatewayEscape(ep.internal_rtsp_url || ep.media_path)}</div>`;
 
       const btns = document.createElement('div');
-      btns.style.cssText = 'display:flex;gap:6px;align-items:center;flex-wrap:wrap';
+      btns.className = 'rp-ep-actions';
       const passBox = document.createElement('div');
       passBox.style.cssText = 'display:none;margin-top:8px;padding-top:8px;border-top:1px dashed var(--border);font-size:11px';
 
