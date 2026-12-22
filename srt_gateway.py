@@ -22,6 +22,7 @@ TVPOOL_RELAY = str(Path(__file__).resolve().parent / 'srt_tvpool_relay.py')
 PYTHON = os.environ.get('PYTHON_BIN', '/usr/bin/python3')
 TV_POOL_PORT_MIN = int(os.environ.get('MAKASNA_TV_POOL_PORT_MIN', '13001'))
 TV_POOL_PORT_MAX = int(os.environ.get('MAKASNA_TV_POOL_PORT_MAX', '13020'))
+REMOTE_PROD_LOOPBACK_LATENCY_MS = max(20, min(500, int(os.environ.get('MAKASNA_REMOTE_PROD_LOOPBACK_LATENCY_MS', '30'))))
 POLL = max(1, min(10, int(os.environ.get('MAKASNA_SRT_GATEWAY_POLL', '2'))))
 _handlers = [logging.StreamHandler()]
 try:
@@ -55,7 +56,7 @@ def read_registry(path=REGISTRY):
             os.close(fd)
 
 
-def command_for(ep):
+def command_for(ep, low_latency=False):
     if not isinstance(ep, dict) or ep.get('direction') not in ('publish', 'read'):
         raise ValueError('invalid endpoint direction')
     if not isinstance(ep.get('id'), str) or not ep['id'] or len(ep['id']) > 128:
@@ -70,15 +71,30 @@ def command_for(ep):
         raise ValueError('invalid endpoint port') from None
     if not (1024 <= port <= 65535):
         raise ValueError('invalid endpoint port')
+    # Only Remote Production Ports (low_latency=True) support optional per-endpoint
+    # latency override and trimmed loopback/muxer buffering.
+    public_latency_ms = 200
+    if low_latency and ep.get('latency') not in (None, ''):
+        if isinstance(ep.get('latency'), bool):
+            raise ValueError('invalid endpoint latency')
+        try:
+            public_latency_ms = int(ep['latency'])
+        except (TypeError, ValueError):
+            raise ValueError('invalid endpoint latency') from None
+        if not (20 <= public_latency_ms <= 5000):
+            raise ValueError('invalid endpoint latency')
+    public_latency_us = public_latency_ms * 1000
+    loopback_opts = f"&latency={REMOTE_PROD_LOOPBACK_LATENCY_MS * 1000}" if low_latency else ""
+    mpegts_ll_opts = ['-muxdelay', '0', '-flush_packets', '1'] if low_latency else []
     phrase = str(ep.get('passphrase') or '').strip()
     if phrase:
         if not (10 <= len(phrase) <= 79 and all(ch.isalnum() or ch in '-_' for ch in phrase)):
             raise ValueError('invalid endpoint parameters')
         # SRT passphrases are URL query values; generated secrets use URL-safe characters.
-        srt = f"srt://0.0.0.0:{port}?mode=listener&transtype=live&latency=200000&passphrase={phrase}&pbkeylen=16"
+        srt = f"srt://0.0.0.0:{port}?mode=listener&transtype=live&latency={public_latency_us}&passphrase={phrase}&pbkeylen=16"
     else:
         # IP + Port only (no Stream ID, no Passphrase / cleartext SRT)
-        srt = f"srt://0.0.0.0:{port}?mode=listener&transtype=live&latency=200000"
+        srt = f"srt://0.0.0.0:{port}?mode=listener&transtype=live&latency={public_latency_us}"
     # Use RTSP over TCP loopback with MediaMTX so ALL video and audio tracks
     # (multitrack audio) are preserved end-to-end. RTMP/FLV only supports 1 audio track.
     # Audio mode: 'multitrack' (default) maps all audio tracks ('0:a?').
@@ -94,8 +110,9 @@ def command_for(ep):
         return [FFMPEG, '-nostdin', '-hide_banner', '-loglevel', 'warning', '-fflags', '+genpts',
                 '-i', srt, '-map', '0:v?', '-map', audio_map, '-c', 'copy',
                 '-pat_period', '0.2', '-sdt_period', '0.5', '-pcr_period', '20',
+                *mpegts_ll_opts,
                 '-f', 'mpegts',
-                f'srt://127.0.0.1:8890?mode=caller&transtype=live&streamid=publish:{path}&pkt_size=1316']
+                f'srt://127.0.0.1:8890?mode=caller&transtype=live&streamid=publish:{path}&pkt_size=1316{loopback_opts}']
     path = str(ep['media_path'])
     if not path or any(c in path for c in '/?#\r\n'):
         raise ValueError('invalid read path')
@@ -114,9 +131,10 @@ def command_for(ep):
         return cmd
     return [FFMPEG, '-nostdin', '-hide_banner', '-loglevel', 'warning',
             '-thread_queue_size', '1024',
-            '-i', f'srt://127.0.0.1:8890?mode=caller&transtype=live&streamid=read:{path}&pkt_size=1316',
+            '-i', f'srt://127.0.0.1:8890?mode=caller&transtype=live&streamid=read:{path}&pkt_size=1316{loopback_opts}',
             '-map', '0:v?', '-map', audio_map, '-c', 'copy',
             '-pat_period', '0.2', '-sdt_period', '0.5', '-pcr_period', '20',
+            *mpegts_ll_opts,
             '-f', 'mpegts', srt]
 
 
@@ -183,7 +201,7 @@ class Supervisor:
         for key, ep in desired_all.items():
             if key in self.children: continue
             try:
-                argv = command_for(ep)
+                argv = command_for(ep, low_latency=key.startswith('rp:'))
                 log.info('starting endpoint id=%s direction=%s port=%s route=%s', key, ep['direction'], ep['port'], ep['route_id'])
                 proc = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                                         stderr=subprocess.DEVNULL, close_fds=True, start_new_session=True)
